@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "مو بلير — MO-PLAYER",
-  "short_name": "مو بلير",
-  "description": "مشغّل وسائط خفيف وسلس بواجهة عصرية",
+  "name": "MO-PLAYER",
+  "short_name": "MO-PLAYER",
+  "description": "MO-PLAYER — media player for Windows · مشغل وسائط لنظام ويندوز",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
