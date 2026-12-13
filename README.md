@@ -5,7 +5,12 @@
   # MO-PLAYER 🐺🇵🇸
 
   **مشغّل وسائط خفيف وسلس لنظام ويندوز — بواجهة عصرية، عربي/إنجليزي.**
-  <sub>A light, modern media player for Windows (Electron + React). Plays almost every format, including legacy ones.</sub>
+  <sub>A light, modern **media player for Windows** — video player & audio player for MP4, MKV, AVI, rm/rmvb and more.
+   ·  مشغل وسائط / مشغل فيديو / مشغل صوت لنظام ويندوز</sub>
+
+  <!-- كلمات البحث: media player, video player, audio player, windows media player,
+       media player for windows, مشغل وسائط, مشغل فيديو, مشغل صوت, برنامج تشغيل الوسائط,
+       تشغيل فيديو, مشغل ميديا -->
 
   <!-- روابط سريعة -->
   [![تحميل أحدث إصدار](https://img.shields.io/badge/%E2%AC%87%20Download-MO--PLAYER.exe-00d2ff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe)
