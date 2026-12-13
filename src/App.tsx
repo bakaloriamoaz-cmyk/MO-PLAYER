@@ -852,7 +852,7 @@ export default function App() {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = current ? (playing ? "playing" : "paused") : "none";
     const mo = (window as any).moPlayer;
     if (mo?.setAlwaysOnTop) {
-      mo.setAlwaysOnTop(shouldStayOnTop(playing, fullscreen));
+      mo.setAlwaysOnTop(shouldStayOnTop(playing, fullscreen, !!current));
     }
   }, [playing, current, fullscreen]);
 

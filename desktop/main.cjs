@@ -9,6 +9,7 @@ const path = require("path");
 const fs = require("fs");
 const { pathToFileURL, fileURLToPath } = require("url");
 const ffmpeg = require("./ffmpeg.cjs");
+const popups = require("./popup-block.cjs");
 
 let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
@@ -75,9 +76,42 @@ ipcMain.on("restore", () => {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
 });
-ipcMain.on("set-always-on-top", (event, val) => {
-  if (mainWindow) mainWindow.setAlwaysOnTop(val, "screen-saver");
-});
+// "منع الإشعارات": keep the player above popup windows while it is active.
+// Two mechanisms, because neither alone is reliable on Windows:
+//   1. always-on-top at the "screen-saver" level (the only level that maps to
+//      HWND_TOPMOST), re-asserted periodically — Windows/DWM and fullscreen apps
+//      can silently clear the topmost flag otherwise;
+//   2. an active sweep that hides IDM's own popup dialogs.
+let keepTopTimer = null;
+function keepTop(on) {
+  if (!mainWindow) return;
+  try {
+    mainWindow.setAlwaysOnTop(on, "screen-saver");
+  } catch {
+    /* window may be closing */
+  }
+  try {
+    if (on) popups.start();
+    else popups.stop();
+  } catch {
+    /* non-Windows / no PowerShell */
+  }
+  if (on && !keepTopTimer) {
+    keepTopTimer = setInterval(() => {
+      if (!mainWindow) return;
+      try {
+        mainWindow.setAlwaysOnTop(true, "screen-saver");
+      } catch {
+        /* ignore */
+      }
+    }, 3000);
+    if (typeof keepTopTimer.unref === "function") keepTopTimer.unref();
+  } else if (!on && keepTopTimer) {
+    clearInterval(keepTopTimer);
+    keepTopTimer = null;
+  }
+}
+ipcMain.on("set-always-on-top", (event, val) => keepTop(!!val));
 
 // Media files in a folder (used to queue the whole folder when a single file
 // is opened). Accepts a folder path or a file URL/path; returns file:// URLs,
@@ -104,8 +138,9 @@ ipcMain.handle("cleanup-file", (event, target) => {
   return true;
 });
 
-// Remove temporary transcoded files when the app closes.
+// Remove temporary transcoded files and stop the popup sweep when the app closes.
 app.on("before-quit", () => {
+  popups.stop();
   try {
     const dir = path.join(require("os").tmpdir(), "mo-player-media");
     fs.rmSync(dir, { recursive: true, force: true });

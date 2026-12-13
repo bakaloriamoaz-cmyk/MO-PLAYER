@@ -34,10 +34,10 @@ export const isValidPlaylist = (v: unknown): boolean =>
 
 /**
  * "منع الإشعارات" (desktop): hold the player above popup windows such as IDM
- * while media is playing or the window is fullscreen. The app itself never
- * raises a notification; this is the always-on-top decision used by App.
+ * while media is loaded/playing or the window is fullscreen. The app itself
+ * never raises a notification; this is the always-on-top decision used by App.
  */
-export const shouldStayOnTop = (playing: boolean, fullscreen: boolean) => playing || fullscreen;
+export const shouldStayOnTop = (playing: boolean, fullscreen: boolean, hasMedia = false) => playing || fullscreen || hasMedia;
 
 export function fmtTime(s: number, forceHours = false) {
   if (!isFinite(s) || s < 0) s = 0;

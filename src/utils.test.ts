@@ -167,6 +167,11 @@ describe("shouldStayOnTop (منع الإشعارات)", () => {
   it("keeps it while fullscreen even when paused", () => {
     expect(shouldStayOnTop(false, true)).toBe(true);
   });
+
+  it("keeps it while a media file is loaded, even when paused", () => {
+    expect(shouldStayOnTop(false, false, true)).toBe(true);
+    expect(shouldStayOnTop(false, false)).toBe(false);
+  });
 });
 
 describe("keymap", () => {

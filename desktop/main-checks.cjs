@@ -96,3 +96,28 @@ test("ffmpeg bridge: path conversion and graceful degradation", async () => {
   const t = await ff.transcode("file:///C:/nope.rm");
   assert.equal(t.ok, false);
 });
+
+test("popup blocker: targets IDM popups only", () => {
+  const pb = require("./popup-block.cjs");
+  // IDM popups are blocked…
+  assert.equal(pb.shouldBlockPopup("IDMan", "Download complete"), true);
+  assert.equal(pb.shouldBlockPopup("idman", "Download progress"), true);
+  assert.equal(pb.shouldBlockPopup("idmnetmon", "Downloading movie.mkv"), true);
+  // …but its main window and its functional dialogs are left alone.
+  assert.equal(pb.shouldBlockPopup("idman", "Internet Download Manager"), false);
+  assert.equal(pb.shouldBlockPopup("idman", "Downloading file info"), false);
+  assert.equal(pb.shouldBlockPopup("idman", "Internet Download Manager - Options"), false);
+  assert.equal(pb.shouldBlockPopup("idman", "License activation"), false);
+  // Strong popup titles are hidden whatever app shows them…
+  assert.equal(pb.shouldBlockPopup("chrome", "Download complete"), true);
+  assert.equal(pb.shouldBlockPopup("", "Download complete"), true);
+  // …but a generic "Downloading…" title only counts for IDM.
+  assert.equal(pb.shouldBlockPopup("chrome", "Downloading movie.mkv"), false);
+  assert.equal(pb.shouldBlockPopup("idman", ""), false);
+  // The generated sweep carries the same rule table.
+  const script = pb.buildScript();
+  assert.ok(script.includes("MopPopups"));
+  assert.ok(script.includes("download complete"));
+  assert.ok(script.includes("file info"));
+  assert.equal(pb._running(), false);
+});
