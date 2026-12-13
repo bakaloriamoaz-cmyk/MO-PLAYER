@@ -1,2 +1,1 @@
-public/MO-PLAYER-Windows-x64.zip filter=lfs diff=lfs merge=lfs -text
 *.exe filter=lfs diff=lfs merge=lfs -text

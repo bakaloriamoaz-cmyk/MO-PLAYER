@@ -84,7 +84,16 @@ export function SidePanel(props: Props) {
   const { t, dir } = useT();
   const { tab, setTab } = props;
   return (
-    <aside dir={dir} className="flex w-[320px] shrink-0 flex-col border-l border-white/[0.06] bg-[#12141a] max-[760px]:hidden">
+    <aside
+      dir={dir}
+      className={cn(
+        "flex w-[320px] shrink-0 flex-col border-l border-white/[0.06] bg-[#12141a]",
+        // Narrow windows: the panel becomes an overlay drawer instead of
+        // disappearing (the toggle button stays useful at every size).
+        "max-[760px]:absolute max-[760px]:inset-y-0 max-[760px]:end-0 max-[760px]:z-30",
+        "max-[760px]:w-[min(86vw,340px)] max-[760px]:border-l-0 max-[760px]:shadow-2xl max-[760px]:shadow-black/60",
+      )}
+    >
       <nav className="flex shrink-0 border-b border-white/[0.06]">
         {TABS.map(({ id, icon: Icon, key }) => (
           <button
@@ -190,7 +199,7 @@ function PlaylistTab(p: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-white/[0.05] p-2.5">
+      <div className="flex flex-wrap shrink-0 items-center gap-1.5 border-b border-white/[0.05] p-2.5">
         <SmallButton icon={FilePlus2} label={t("pl_add")} onClick={p.onAdd} />
         <SmallButton icon={FolderPlus} label={t("pl_folder")} onClick={p.onAddFolder} />
         <div className="flex-1" />
@@ -392,7 +401,7 @@ function AudioTab(p: Props) {
         ))}
       </div>
 
-      <div className={cn("rounded-lg border border-white/[0.06] bg-black/20 px-2 pb-2 pt-3", !p.graphOk && "pointer-events-none opacity-40")}>
+      <div className={cn("overflow-x-auto rounded-lg border border-white/[0.06] bg-black/20 px-2 pb-2 pt-3", !p.graphOk && "pointer-events-none opacity-40")}>
         <div dir="ltr" className="flex justify-between">
           {EQ_FREQS.map((f, i) => (
             <div key={f} className="flex w-6 flex-col items-center">

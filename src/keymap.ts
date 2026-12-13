@@ -24,7 +24,8 @@ export const DEFAULT_KEYMAP: Record<string, string> = {
   open: "ctrl+KeyO",
   openUrl: "ctrl+KeyU",
   close: "ctrl+KeyW",
-  info: "KeyI"
+  info: "KeyI",
+  help: "F1"
 };
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -34,7 +35,8 @@ export const ACTION_LABELS: Record<string, string> = {
   speedDown: "sc_speed", speedUp: "sc_speed", speedReset: "speed_reset",
   ab: "ab_loop", full: "fullscreen", panel: "toggle_panel", pip: "pip",
   subs: "toggle_subs", subDelayDown: "sub_earlier", subDelayUp: "sub_later",
-  screenshot: "screenshot", open: "open_file", openUrl: "open_url", close: "close_file", info: "properties"
+  screenshot: "screenshot", open: "open_file", openUrl: "open_url", close: "close_file", info: "properties",
+  help: "shortcuts"
 };
 
 export function formatKey(code: string) {

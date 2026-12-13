@@ -4,7 +4,10 @@ dist/
 .DS_Store
 shots/
 /tmp/
-public/*.zip
 desktop/release/
 desktop/win-unpacked/
+# downloaded ffmpeg/ffprobe binaries (fetched in CI, never committed)
+desktop/resources/ffmpeg/*.exe
+desktop/resources/ffmpeg/ffmpeg
+desktop/resources/ffmpeg/ffprobe
 Executable/*.exe

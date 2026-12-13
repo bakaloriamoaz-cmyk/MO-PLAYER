@@ -7,6 +7,7 @@
 
 :root {
   --accent: #00d2ff;
+  --accent-2: var(--accent);
   color-scheme: dark;
 }
 [data-accent="blue"] { --accent: #00d2ff; }
@@ -15,6 +16,12 @@
 [data-accent="pink"] { --accent: #ff5c93; }
 [data-accent="purple"] { --accent: #a384ff; }
 [data-accent="green"] { --accent: #2ecc71; }
+/* Palestine: the flag's red and green share one diagonal gradient on primary
+   surfaces (buttons, progress, play/pause), while text stays flag-red. */
+[data-accent="palestine"] { --accent: #e8362f; --accent-2: #009736; }
+[data-accent="palestine"] .bg-accent {
+  background-image: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+}
 
 html, body, #root {
   height: 100%;

@@ -1,16 +1,16 @@
 import {
-  Camera, Captions, CircleX, Download, FastForward, FilePlus2, FlipHorizontal2, FolderOpen, Gauge, HardDriveDownload, Info, Keyboard, Languages, Link2, Maximize, Minimize, PanelRight, Palette, Pause, PictureInPicture2, Play, Repeat, Rewind, RotateCcw, Shuffle, SkipBack, SkipForward, SlidersVertical, Square, StepBack, StepForward, Volume2, VolumeX,
+  Camera, Captions, CircleX, Download, FastForward, FilePlus2, FlipHorizontal2, FolderOpen, Gauge, Info, Keyboard, Languages, Link2, Maximize, Minimize, PanelRight, Palette, Pause, PictureInPicture2, Play, Repeat, Rewind, RotateCcw, Shuffle, SkipBack, SkipForward, SlidersVertical, Square, StepBack, StepForward, Volume2, VolumeX,
 } from "lucide-react";
 import type { Key } from "./i18n";
 import { formatKey } from "./keymap";
 import { ACCENTS, ASPECTS, EQ_PRESETS, SPEEDS, type Accent, type Aspect, type Lang, type MenuEntry, type PlayMode } from "./types";
 
 export interface MenuState {
-  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; standalone: boolean; isDesktop: boolean; keymap: Record<string, string>;
+  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; isDesktop: boolean; keymap: Record<string, string>;
 }
 
 export interface Actions {
-  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; showDownloads(): void; saveApp(): void; install(): void;
+  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
 }
 
 type T = (k: Key) => string;
@@ -90,11 +90,7 @@ export function buildMenu(t: T, s: MenuState, a: Actions): MenuEntry[] {
     },
     { type: "sub", label: t("m_help"), icon: Keyboard, items: [
         { type: "item", label: t("shortcuts"), shortcut: k("help"), icon: Keyboard, onClick: a.showHelp },
-        ...(!s.isDesktop ? [
-          { type: "item" as const, label: t("dl_title"), icon: Download, onClick: a.showDownloads },
-          ...(s.standalone ? [{ type: "item", label: t("save_app"), icon: HardDriveDownload, onClick: a.saveApp }] as MenuEntry[] : []),
-          ...(s.canInstall ? [sep, { type: "item", label: t("install_app"), icon: Download, onClick: a.install }] as MenuEntry[] : []),
-        ] : []),
+        ...(!s.isDesktop && s.canInstall ? [sep, { type: "item", label: t("install_app"), icon: Download, onClick: a.install } as MenuEntry] : []),
       ]
     },
   ];

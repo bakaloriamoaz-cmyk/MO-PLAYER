@@ -1,6 +1,5 @@
 import { Download, FolderOpen, Link2, MonitorPlay, Play } from "lucide-react";
 import { useT } from "../i18n";
-import { DownloadPanel } from "./DownloadPanel";
 import { Logo } from "./ui";
 
 interface Props {
@@ -8,43 +7,18 @@ interface Props {
   onFolder: () => void;
   onUrl: () => void;
   onDemo: () => void;
-  onSaveCopy: () => void;
   canInstall: boolean;
-  isDesktop?: boolean;
   onInstall: () => void;
 }
 
-export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canInstall, onInstall, isDesktop }: Props) {
+export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, canInstall, onInstall }: Props) {
   const { t, dir } = useT();
   return (
     <div
       dir={dir}
-      className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-[#05070a] px-6 py-8 text-center"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#05070a] px-4 py-6 text-center sm:gap-5 sm:px-6 sm:py-8"
     >
-      {/* Wolf theme background */}
-      <div className="absolute inset-0 z-0 opacity-30">
-        <img src="./logo.png" alt="" className="h-full w-full object-cover blur-3xl scale-125 saturate-150 brightness-75" />
-      </div>
-      <div className="absolute inset-0 z-0 bg-[#05070a]/40 backdrop-blur-[2px]" />
-      <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#05070a] via-transparent to-transparent" />
-      <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#05070a]/80 via-transparent to-transparent opacity-60" />
-
-
-      {/* decorative equalizer */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end justify-center gap-1.5 opacity-[0.1]" aria-hidden>
-        {Array.from({ length: 48 }).map((_, i) => (
-          <span
-            key={i}
-            className="h-full w-1.5 origin-bottom rounded-t bg-accent"
-            style={{
-              animation: `eqbar ${1.1 + ((i * 37) % 10) / 10}s ease-in-out infinite`,
-              animationDelay: `${-((i * 53) % 17) / 10}s`,
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="anim-float relative shrink-0 z-10">
+      <div className="anim-float relative shrink-0 z-10 max-[520px]:scale-75 max-[380px]:scale-[0.6]">
         <div className="absolute inset-0 -z-10 scale-150 rounded-full bg-accent/30 blur-3xl" />
         <Logo size={140} className="border-2 border-accent/40 shadow-2xl" />
       </div>
@@ -106,9 +80,6 @@ export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canIns
         </p>
       </div>
 
-      <div className="w-full max-w-xl shrink-0">
-        {!isDesktop && <DownloadPanel variant="strip" onSaveCopy={onSaveCopy} />}
-      </div>
     </div>
   );
 }

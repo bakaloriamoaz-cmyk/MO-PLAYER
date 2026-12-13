@@ -60,7 +60,7 @@ export function ControlBar(p: Props) {
         abB={p.abB}
       />
 
-      <div className="mt-0.5 flex items-center gap-1">
+      <div className="mt-0.5 flex flex-wrap items-center gap-1">
         {/* transport */}
         <IconButton icon={Square} label={t("stop")} onClick={a.stop} disabled={!p.hasMedia} size={16} className="hidden sm:grid" />
         <IconButton icon={SkipBack} label={t("prev")} onClick={a.prev} size={18} />

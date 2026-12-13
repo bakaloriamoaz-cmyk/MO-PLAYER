@@ -16,4 +16,14 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  server: {
+    // Allow the Arena preview proxy host (and any local network host) to load
+    // the dev server; Vite otherwise answers 403 for unknown Host headers.
+    allowedHosts: true,
+  },
+  build: {
+    // Inline the (small) logo as a data URI so the browser build really is a
+    // single self-contained file.
+    assetsInlineLimit: 200_000,
+  },
 });

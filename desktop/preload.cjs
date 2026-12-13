@@ -2,5 +2,11 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("moPlayer", {
   onOpenFiles: (cb) => ipcRenderer.on("open-files", (_e, urls) => cb(urls)),
   minimize: () => ipcRenderer.send("minimize"),
-  setAlwaysOnTop: (val) => ipcRenderer.send("set-always-on-top", val)
+  restore: () => ipcRenderer.send("restore"),
+  listFolder: (dir) => ipcRenderer.invoke("list-media-folder", dir),
+  setAlwaysOnTop: (val) => ipcRenderer.send("set-always-on-top", val),
+  // Legacy-format fallback (bundled ffmpeg): probe / decode / cleanup.
+  probe: (target) => ipcRenderer.invoke("probe-file", target),
+  transcode: (target) => ipcRenderer.invoke("transcode-file", target),
+  cleanup: (url) => ipcRenderer.invoke("cleanup-file", url)
 });

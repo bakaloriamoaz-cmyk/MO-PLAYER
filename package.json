@@ -1,12 +1,15 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "mo-player",
+  "version": "1.5.1",
   "private": true,
-  "version": "0.0.0",
+  "description": "MO-PLAYER — a light, modern media player (web + Electron)",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && node --test desktop/main-checks.cjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -24,6 +27,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "7.3.7",
-    "vite-plugin-singlefile": "2.3.0"
+    "vite-plugin-singlefile": "2.3.0",
+    "vitest": "^3.2.4"
   }
 }

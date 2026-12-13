@@ -1,6 +1,5 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DownloadPanel } from "./DownloadPanel";
 import { useT, type Key } from "../i18n";
 import type { PlaylistItem } from "../types";
 import { fmtSize, fmtTime } from "../utils";
@@ -91,7 +90,7 @@ export function InfoDialog({ item, duration, width, height, onClose }: InfoProps
 
 
 
-export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose: () => void; keymap: Record<string, string>; setKeymap: (k: Record<string, string>) => void; onSaveApp?: () => void }) {
+export function HelpDialog({ onClose, keymap, setKeymap }: { onClose: () => void; keymap: Record<string, string>; setKeymap: (k: Record<string, string>) => void }) {
   const { t, dir } = useT();
   const [listen, setListen] = useState<string | null>(null);
 
@@ -100,8 +99,12 @@ export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose:
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault(); e.stopPropagation();
       const finalKey = getEventKeyString(e);
-      if (finalKey === "ControlLeft" || finalKey === "ShiftLeft" || finalKey === "AltLeft") return;
-      setKeymap({ ...keymap, [listen]: finalKey });
+      // Ignore bare modifiers and keys reserved for UI behaviour (Escape closes, Enter confirms…).
+      if (["ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight", "Escape", "Enter", "Tab"].includes(finalKey)) return;
+      // One key → one action: drop any previous binding of the same key.
+      const next = Object.fromEntries(Object.entries(keymap).filter(([, v]) => v !== finalKey));
+      next[listen] = finalKey;
+      setKeymap(next);
       setListen(null);
     };
     window.addEventListener("keydown", onKey, true);
@@ -129,11 +132,6 @@ export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose:
           </li>
         ))}
       </ul>
-      {onSaveApp && (
-        <div className="mt-4 border-t border-white/[0.07] pt-3">
-          <DownloadPanel variant="card" onSaveCopy={onSaveApp} />
-        </div>
-      )}
       <div dir={dir} className="mt-2" />
     </Modal>
   );

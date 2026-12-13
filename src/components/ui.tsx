@@ -2,6 +2,7 @@ import { X, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useT } from "../i18n";
 import { cn } from "../utils/cn";
+import logoUrl from "../assets/logo.png";
 
 export function Logo({ size = 28, className }: { size?: number; className?: string }) {
   return (
@@ -9,7 +10,7 @@ export function Logo({ size = 28, className }: { size?: number; className?: stri
       className={cn("overflow-hidden rounded-full border border-accent/30 shadow-lg shadow-accent/20", className)} 
       style={{ width: size, height: size }}
     >
-      <img src="./logo.png" alt="MO-PLAYER" className="h-full w-full object-cover" />
+      <img src={logoUrl} alt="MO-PLAYER" className="h-full w-full object-cover" />
     </div>
   );
 }

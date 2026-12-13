@@ -45,10 +45,10 @@ export function StatusBar({ video, duration, status, info, speed, volume, muted 
         {info}
       </span>
       <TimeDisplay video={video} duration={duration} className="font-mono tabular-nums text-slate-300" />
-      <span className="font-mono tabular-nums" dir="ltr">
+      <span className="hidden font-mono tabular-nums min-[480px]:block" dir="ltr">
         {speed}×
       </span>
-      <span className="font-mono tabular-nums" dir="ltr">
+      <span className="hidden font-mono tabular-nums min-[640px]:flex min-[640px]:items-center" dir="ltr">
         {muted ? "🔇" : "🔊"} {muted ? 0 : Math.round(volume * 100)}%
       </span>
     </footer>

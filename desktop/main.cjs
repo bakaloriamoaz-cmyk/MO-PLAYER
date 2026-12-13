@@ -1,19 +1,48 @@
+// MO-PLAYER desktop shell (Windows / macOS / Linux).
+//
+//   cd desktop
+//   npm install
+//   npm start            # run from source (needs ../dist)
+//   npm run dist         # build installer + portable into desktop/release
 const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const { pathToFileURL, fileURLToPath } = require("url");
+const ffmpeg = require("./ffmpeg.cjs");
+const popups = require("./popup-block.cjs");
 
-let mainWindow;
+let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
 
+// Keep in sync with src/utils.ts VIDEO_EXT / AUDIO_EXT / RARE_EXT.
 const MEDIA_EXT = new Set([
   ".mp4",".m4v",".mkv",".webm",".mov",".avi",".ogv",".wmv",".flv",".ts",
-  ".mpg",".mpeg",".3gp",".mp3",".flac",".wav",".ogg",".oga",".m4a",
-  ".aac",".opus",".wma",".weba"
+  ".mpg",".mpeg",".3gp",".m2ts",".mts",".vob",".mxf",".divx",".asf",".f4v",
+  ".mpe",".mpv",".m2v",".3g2",".qt",
+  ".mp3",".flac",".wav",".ogg",".oga",".m4a",".aac",".opus",".wma",".weba",
+  ".aiff",".aif",".ape",".mka",".ac3",".dts",".amr",".au",".ra",".ram",
+  ".mid",".midi",
+  // RealMedia — decoded via the bundled ffmpeg fallback.
+  ".rm",".rmvb"
 ]);
 
+// Without an explicit AppUserModelID Windows groups the taskbar button under
+// the executable's description (which shows up as "Electron" for renamed builds).
+if (process.platform === "win32") app.setAppUserModelId("app.moplayer");
+
 function isMedia(p) { return MEDIA_EXT.has(path.extname(p).toLowerCase()); }
-function getFileArgs(argv) { return argv.filter(a => !a.startsWith("-") && fs.existsSync(a) && isMedia(a)); }
-function fileURL(p) { return "file:///" + p.replace(/\\/g, "/").replace(/#/g, "%23"); }
+
+/** File paths passed on the command line ("Open with…", second instance). */
+function getFileArgs(argv) {
+  return argv.slice(1).filter((a) => !a.startsWith("-") && fs.existsSync(a) && isMedia(a));
+}
+
+function pageUrl(files) {
+  const base = pathToFileURL(INDEX).href;
+  if (!files.length) return base;
+  const q = files.map((f) => "f=" + encodeURIComponent(pathToFileURL(f).href)).join("&");
+  return base + "?" + q;
+}
 
 function createWindow(filesToOpen) {
   mainWindow = new BrowserWindow({
@@ -24,7 +53,6 @@ function createWindow(filesToOpen) {
     titleBarOverlay: { color: "#0d0f14", symbolColor: "#00d2ff", height: 40 },
     webPreferences: {
       contextIsolation: true,
-      webSecurity: false,
       autoplayPolicy: "no-user-gesture-required",
       preload: path.join(__dirname, "preload.cjs")
     }
@@ -34,34 +62,112 @@ function createWindow(filesToOpen) {
   mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
-  if (filesToOpen.length) {
-    const q = filesToOpen.map(f => "f=" + encodeURIComponent(fileURL(f))).join("&");
-    mainWindow.loadURL(`file://${INDEX}?${q}`);
-  } else {
-    mainWindow.loadFile(INDEX);
-  }
+  if (filesToOpen.length) mainWindow.loadURL(pageUrl(filesToOpen));
+  else mainWindow.loadFile(INDEX);
 
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
 ipcMain.on("minimize", () => { if (mainWindow) mainWindow.minimize(); });
-ipcMain.on("set-always-on-top", (event, val) => {
-  if (mainWindow) {
-    mainWindow.setAlwaysOnTop(val, 'screen-saver');
+// PiP "back to tab" closes the floating window: cancel the automatic minimize
+// so the player is visible again instead of staying hidden in the taskbar.
+ipcMain.on("restore", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+// "منع الإشعارات": keep the player above popup windows while it is active.
+// Two mechanisms, because neither alone is reliable on Windows:
+//   1. always-on-top at the "screen-saver" level (the only level that maps to
+//      HWND_TOPMOST), re-asserted periodically — Windows/DWM and fullscreen apps
+//      can silently clear the topmost flag otherwise;
+//   2. an active sweep that hides IDM's own popup dialogs.
+let keepTopTimer = null;
+function keepTop(on) {
+  if (!mainWindow) return;
+  try {
+    mainWindow.setAlwaysOnTop(on, "screen-saver");
+  } catch {
+    /* window may be closing */
+  }
+  try {
+    if (on) popups.start();
+    else popups.stop();
+  } catch {
+    /* non-Windows / no PowerShell */
+  }
+  if (on && !keepTopTimer) {
+    keepTopTimer = setInterval(() => {
+      if (!mainWindow) return;
+      try {
+        mainWindow.setAlwaysOnTop(true, "screen-saver");
+      } catch {
+        /* ignore */
+      }
+    }, 3000);
+    if (typeof keepTopTimer.unref === "function") keepTopTimer.unref();
+  } else if (!on && keepTopTimer) {
+    clearInterval(keepTopTimer);
+    keepTopTimer = null;
+  }
+}
+ipcMain.on("set-always-on-top", (event, val) => keepTop(!!val));
+
+// Media files in a folder (used to queue the whole folder when a single file
+// is opened). Accepts a folder path or a file URL/path; returns file:// URLs,
+// unsorted — the renderer orders them naturally.
+ipcMain.handle("list-media-folder", (event, target) => {
+  try {
+    let p = typeof target === "string" && target.startsWith("file:") ? fileURLToPath(target) : target;
+    if (!p || !fs.statSync(p).isDirectory()) p = path.dirname(p);
+    return fs
+      .readdirSync(p, { withFileTypes: true })
+      .filter((e) => e.isFile() && isMedia(e.name))
+      .map((e) => pathToFileURL(path.join(p, e.name)).href);
+  } catch {
+    return [];
+  }
+});
+
+// Legacy-format fallback: decode/remux with the bundled ffmpeg so containers
+// Chromium can't play (rm/rmvb, DivX AVI, FLV, WMV…) still work.
+ipcMain.handle("probe-file", (event, target) => ffmpeg.probe(target));
+ipcMain.handle("transcode-file", (event, target) => ffmpeg.transcode(target));
+ipcMain.handle("cleanup-file", (event, target) => {
+  ffmpeg.cleanup(target);
+  return true;
+});
+
+// Remove temporary transcoded files and stop the popup sweep when the app closes.
+app.on("before-quit", () => {
+  popups.stop();
+  try {
+    const dir = path.join(require("os").tmpdir(), "mo-player-media");
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    /* ignore */
   }
 });
 
 const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) { app.quit(); } else {
+if (!gotLock) {
+  app.quit();
+} else {
   app.on("second-instance", (_e, argv) => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-      const files = getFileArgs(argv);
-      if (files.length) mainWindow.webContents.send("open-files", files.map(fileURL));
-    }
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    const files = getFileArgs(argv);
+    if (files.length) mainWindow.webContents.send("open-files", files.map((f) => pathToFileURL(f).href));
   });
   app.whenReady().then(() => createWindow(getFileArgs(process.argv)));
 }
+
+// macOS: re-open a window when the dock icon is clicked and no window exists.
+app.on("activate", () => {
+  if (process.platform === "darwin" && BrowserWindow.getAllWindows().length === 0) {
+    createWindow(getFileArgs(process.argv));
+  }
+});
 
 app.on("window-all-closed", () => app.quit());

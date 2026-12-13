@@ -3,9 +3,8 @@ import { AlertTriangle, Loader2, Play, SkipForward, Upload } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type InputHTMLAttributes } from "react";
 import { attachAudio, resumeAudio, setEq, setPreamp } from "./audio";
 import { ControlBar } from "./components/ControlBar";
+import { AudioHero } from "./components/AudioHero";
 import { HelpDialog, InfoDialog, UrlDialog } from "./components/Dialogs";
-import { DownloadPanel } from "./components/DownloadPanel";
-import { Modal } from "./components/ui";
 import { IdleScreen } from "./components/IdleScreen";
 import { PopupMenu } from "./components/PopupMenu";
 import { SidePanel } from "./components/SidePanel";
@@ -15,6 +14,7 @@ import { TitleBar } from "./components/TitleBar";
 import { dictionaries, I18nContext, type Key } from "./i18n";
 import { buildContextMenu, buildMenu, buildSpeedMenu, type Actions, type MenuState } from "./menu";
 import {
+  ACCENTS,
   DEFAULT_AFX,
   DEFAULT_SUB,
   DEFAULT_VFX,
@@ -43,10 +43,14 @@ import {
   isAudioName,
   isMediaFile,
   isSubFile,
+  isValidPlaylist,
   naturalSort,
   parseSubtitles,
+  pathToFileUrl,
+  sameUrl,
   posKey,
   readTextFile,
+  shouldStayOnTop,
   stripExt,
   uid,
   usePersistentState,
@@ -80,11 +84,11 @@ interface PopupState {
 
 export default function App() {
   /* ------------------------------ settings ------------------------------ */
-  const [lang, setLang] = usePersistentState<Lang>("lang", "ar");
-  const [accent, setAccent] = usePersistentState<Accent>("accent", "blue");
+  const [lang, setLang] = usePersistentState<Lang>("lang", "ar", (v) => v === "ar" || v === "en");
+  const [accent, setAccent] = usePersistentState<Accent>("accent", "blue", (v) => typeof v === "string" && ACCENTS.some((a) => a.id === v));
   const [volume, setVolume] = usePersistentState<number>("volume", 0.8);
   const [muted, setMuted] = usePersistentState<boolean>("muted", false);
-  const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential");
+  const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential", (v) => v === "sequential" || v === "all" || v === "one" || v === "shuffle");
   const [panelOpen, setPanelOpen] = usePersistentState<boolean>("panel", false);
   const [showStatus, setShowStatus] = usePersistentState<boolean>("status", true);
   const [vfx, setVfx] = usePersistentState<VideoFx>("vfx", DEFAULT_VFX);
@@ -92,13 +96,18 @@ export default function App() {
   const [sub, setSub] = usePersistentState<SubStyle>("sub", DEFAULT_SUB);
   const [tab, setTab] = useState<TabId>("playlist");
   const [keymap, setKeymap] = usePersistentState<Record<string, string>>("keymap", DEFAULT_KEYMAP);
+  // Always-fresh keymap for the key handler (the effect below must not re-register on every remap)
+  const keymapRef = useRef(keymap);
+  keymapRef.current = keymap;
 
   const dir = lang === "ar" ? "rtl" : "ltr";
   const t = useCallback((k: Key) => dictionaries[lang][k], [lang]);
   const i18n = useMemo(() => ({ lang, dir: dir as "rtl" | "ltr", t }), [lang, dir, t]);
 
   /* ------------------------------- media ------------------------------- */
-  const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
+  // The side-panel playlist is the user's personal list: it persists across
+  // restarts (metadata + desktop paths, no blob URLs) and stays lightweight.
+  const [playlist, setPlaylist] = usePersistentState<PlaylistItem[]>("playlist", [], isValidPlaylist);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const vref = useRef<HTMLVideoElement | null>(null);
@@ -124,7 +133,7 @@ export default function App() {
   const [uiVisible, setUiVisible] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<PopupState | null>(null);
-  const [dialog, setDialog] = useState<null | "url" | "info" | "help" | "downloads">(null);
+  const [dialog, setDialog] = useState<null | "url" | "info" | "help">(null);
   const [installEvt, setInstallEvt] = useState<InstallEvent | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -138,8 +147,8 @@ export default function App() {
   const barHover = useRef(false);
   const probed = useRef<Set<string>>(new Set());
   const probing = useRef(false);
-  /** no external <script src> ⇒ the whole player is inlined in this HTML file */
-  const [standalone] = useState(() => ![...document.scripts].some((s) => s.src));
+  /** items already sent to the ffmpeg fallback, so we never loop on one file */
+  const transcodeTried = useRef<Set<string>>(new Set());
   const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
@@ -170,6 +179,7 @@ export default function App() {
   };
 
   const closeMedia = () => {
+    (window as any).moPlayer?.cleanup?.(current?.fallbackUrl);
     setCurrentId(null);
     setBuffering(false);
     resetMediaState();
@@ -206,41 +216,83 @@ export default function App() {
     }
   };
 
+  const urlToItem = (url: string): PlaylistItem => {
+    const name = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "media");
+    return { id: uid(), key: url, name, url, kind: isAudioName(name) ? "audio" : "video", source: "url" };
+  };
+
+  /** Index of the file the user actually picked, so playback starts there. */
+  const indexOfUrl = (items: PlaylistItem[], target: string) =>
+    items.findIndex((i) => sameUrl(i.url, target));
+
+  /** Folder URLs in natural (name) order — "حسب الترتيب في الفولدر أو ترتيب أنت تحبه". */
+  const folderItems = (urls: string[]) =>
+    urls
+      .slice()
+      .sort((a, b) => naturalSort(a.split("/").pop() || a, b.split("/").pop() || b))
+      .map(urlToItem);
+
   const ingest = async (files: File[], o: { replace?: boolean; play?: boolean } = {}) => {
     const media = files.filter(isMediaFile).sort((a, b) => naturalSort(a.name, b.name));
     const subs = files.filter(isSubFile);
     if (!media.length && !subs.length) return;
-    if (media.length) {
-      const items: PlaylistItem[] = media.map((f) => {
-        const isPath = (f as any).url && (f as any).url.startsWith('file://');
-        return {
-          id: uid(),
-          key: isPath ? (f as any).url : `${f.name}:${f.size}`,
-          name: isPath ? f.name.split(/[\\/]/).pop()! : f.name,
-          url: isPath ? (f as any).url : URL.createObjectURL(f),
-          kind: isAudioName(f.name, f.type) ? "audio" : "video",
-          source: isPath ? "url" : "file",
-          size: f.size,
-        };
-      });
+
+    let items: PlaylistItem[] = media.map((f) => {
+      const p = (f as File & { path?: string }).path;
+      return {
+        id: uid(),
+        key: `${f.name.split(/[\\/]/).pop() || f.name}:${f.size}`,
+        name: f.name.split(/[\\/]/).pop() || f.name,
+        // Blob URL keeps the audio graph (EQ) working during this session; the
+        // desktop path is stored so the saved playlist can reopen the file.
+        url: URL.createObjectURL(f),
+        kind: isAudioName(f.name, f.type) ? "audio" : "video",
+        source: "file",
+        size: f.size,
+        ...(p ? { path: p } : {}),
+      };
+    });
+
+    // Desktop: opening one file queues the rest of its folder (natural order),
+    // so the playlist runs through the folder like a series — but playback
+    // starts on the file the user actually picked, not the first one.
+    const mo = (window as any).moPlayer;
+    let startId: string | null = null;
+    if (items.length === 1 && items[0].path && mo?.listFolder) {
+      const pickedPath = items[0].path;
+      try {
+        const urls: string[] = await mo.listFolder(pickedPath);
+        const listed = folderItems(urls);
+        const at = indexOfUrl(listed, pathToFileUrl(pickedPath));
+        if (urls.length && at >= 0) {
+          items = listed;
+          startId = listed[at].id;
+        }
+      } catch {
+        /* fall back to the single file */
+      }
+    }
+
+    if (items.length) {
       if (o.replace) {
         revokeLater(playlist);
         setPlaylist(items);
       } else {
         setPlaylist((p) => [...p, ...items]);
       }
+      const first = startId ?? items[0].id;
       if (o.play ?? (o.replace || currentId === null)) {
         if (o.replace) {
           resetMediaState();
           setBuffering(true);
-          setCurrentId(items[0].id);
-        } else selectItem(items[0].id);
+          setCurrentId(first);
+        } else selectItem(first);
       } else showOsd(t("osd_added"));
     }
     if (subs.length) await loadSubtitle(subs[0]);
   };
 
-  const playUrl = (url: string, nameOverride?: string) => {
+  const playUrl = async (url: string, nameOverride?: string) => {
     const clean = url.split("?")[0].split("#")[0];
     let name = nameOverride;
     if (!name) {
@@ -250,6 +302,29 @@ export default function App() {
         name = url;
       }
     }
+
+    // Desktop: a local file opens its whole folder, in natural order.
+    const mo = (window as any).moPlayer;
+    const localTarget = /^file:/.test(url) ? url : /^[A-Za-z]:[\\/]/.test(url) || url.startsWith("/") ? url : null;
+    if (mo?.listFolder && localTarget) {
+      try {
+        const urls: string[] = await mo.listFolder(localTarget);
+        const listed = folderItems(urls);
+        const at = indexOfUrl(listed, url);
+        if (urls.length && at >= 0) {
+          revokeLater(playlist);
+          setPlaylist(listed);
+          resetMediaState();
+          setBuffering(true);
+          setCurrentId(listed[at].id);
+          setDialog(null);
+          return;
+        }
+      } catch {
+        /* fall back to the single URL */
+      }
+    }
+
     const item: PlaylistItem = {
       id: uid(),
       key: url,
@@ -272,6 +347,7 @@ export default function App() {
       else closeMedia();
     }
     revokeLater([playlist[idx]]);
+    (window as any).moPlayer?.cleanup?.(playlist[idx].fallbackUrl);
     setPlaylist((p) => p.filter((i) => i.id !== id));
   };
 
@@ -321,26 +397,6 @@ export default function App() {
     closeFile: () => closeMedia(),
     showInfo: () => setDialog("info"),
     showHelp: () => setDialog("help"),
-    showDownloads: () => setDialog("downloads"),
-    saveApp: () => {
-      try {
-        // The production build inlines everything into one HTML file, so a
-        // snapshot of this document is a fully working, offline copy.
-        const clone = document.documentElement.cloneNode(true) as HTMLElement;
-        const root = clone.querySelector("#root");
-        if (root) root.innerHTML = "";
-        clone.querySelectorAll("[data-accent]").forEach((n) => n.removeAttribute("data-accent"));
-        const html = "<!doctype html>\n" + clone.outerHTML;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-        a.download = "MO-PLAYER.html";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        showOsd(t("osd_save_ok"));
-      } catch {
-        showOsd(t("osd_save_fail"));
-      }
-    },
 
     togglePlay: () => {
       const v = vref.current;
@@ -485,9 +541,14 @@ export default function App() {
         return;
       }
       try {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else await v.requestPictureInPicture();
-        if (mo?.minimize) mo.minimize();
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          // Leaving the floating window should reveal the player again.
+          mo?.restore?.();
+        } else {
+          await v.requestPictureInPicture();
+          if (mo?.minimize) mo.minimize();
+        }
       } catch {
         showOsd(t("osd_pip_na"));
       }
@@ -551,7 +612,6 @@ export default function App() {
     eqPreset: afx.preset,
     fullscreen,
     canInstall: !!installEvt,
-    standalone,
     isDesktop,
     keymap,
   });
@@ -562,6 +622,29 @@ export default function App() {
     setMenu({ x: rect.left + rect.width / 2, y: rect.top - 8, up: true, items: buildSpeedMenu(menuState(), A) });
 
   /* ------------------------------- effects ------------------------------ */
+  // Saved playlist: rebuild playable file:// URLs for local files after a
+  // restart (blob URLs die with the session).
+  useEffect(() => {
+    setPlaylist((p) => {
+      let changed = false;
+      const next: PlaylistItem[] = [];
+      for (const i of p) {
+        if (i.source === "file" && i.path) {
+          changed = true;
+          // Drop the stale temp-file fallback: it dies with the session and the
+          // item is re-decoded on demand if it really needs the ffmpeg path.
+          next.push({ ...i, url: pathToFileUrl(i.path), source: "url", fallbackUrl: undefined });
+        } else if (i.source === "file" && !i.path && /^blob:/.test(i.url)) {
+          changed = true; // dead session blob — cannot be reopened
+        } else {
+          next.push(i);
+        }
+      }
+      return changed ? next : p;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // audio graph
   useEffect(() => {
     if (!videoEl || !graphOk) {
@@ -675,8 +758,9 @@ export default function App() {
 
   // title, language
   useEffect(() => {
-    document.title = current ? `${stripExt(current.name)} — ${t("app_name")}` : `${t("app_name")} — MO-PLAYER`;
+    document.title = current ? `${stripExt(current.name)} — ${t("app_name")}` : t("app_name");
     document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
   }, [current, lang, t]);
 
   // install prompt
@@ -724,13 +808,22 @@ export default function App() {
       mo.onOpenFiles((urls) => {
         urls.forEach((u) => {
           const name = decodeURIComponent(u.split("/").pop()?.split("?")[0] || "media");
-          latest.current.openFiles();
           playUrl(u, name);
         });
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Closing the floating window (PiP "back to tab") must bring the player back:
+  // entering PiP minimizes the window, so cancel that minimize automatically.
+  useEffect(() => {
+    const v = videoEl;
+    if (!v) return;
+    const onLeavePip = () => (window as any).moPlayer?.restore?.();
+    v.addEventListener("leavepictureinpicture", onLeavePip);
+    return () => v.removeEventListener("leavepictureinpicture", onLeavePip);
+  }, [videoEl]);
 
   // media session (Windows media overlay / keyboard media keys)
   useEffect(() => {
@@ -759,7 +852,7 @@ export default function App() {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = current ? (playing ? "playing" : "paused") : "none";
     const mo = (window as any).moPlayer;
     if (mo?.setAlwaysOnTop) {
-      mo.setAlwaysOnTop(playing || fullscreen);
+      mo.setAlwaysOnTop(shouldStayOnTop(playing, fullscreen, !!current));
     }
   }, [playing, current, fullscreen]);
 
@@ -767,11 +860,9 @@ export default function App() {
   useEffect(() => {
     const isTyping = (el: HTMLElement) => {
       const tag = el.tagName;
-      if (tag === "TEXTAREA" || tag === "SELECT") return true;
-      if (tag === "INPUT") {
-        const type = (el as HTMLInputElement).type;
-        return type !== "range" && type !== "checkbox";
-      }
+      // Any focused form control owns the keyboard (including range sliders, so
+      // arrow keys adjust the slider instead of seeking the video).
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
       return false;
     };
     const onKey = (e: KeyboardEvent) => {
@@ -793,7 +884,7 @@ export default function App() {
       if (["control", "shift", "alt", "meta"].includes(lower)) return;
       const keyStr = getEventKeyString(e);
       
-      const action = Object.entries(keymap).find(([_, v]) => v === keyStr)?.[0];
+      const action = Object.entries(keymapRef.current).find(([_, v]) => v === keyStr)?.[0];
       
       if (action) {
         e.preventDefault();
@@ -878,10 +969,40 @@ export default function App() {
     }
   };
 
-  const onVideoError = () => {
+  const onVideoError = async () => {
     if (!current) return;
-    if (current.source === "url" && !fallbackIds.has(current.id)) {
-      setFallbackIds((s) => new Set(s).add(current.id));
+    const id = current.id;
+    const mo = (window as any).moPlayer;
+
+    // Legacy/rare container Chromium cannot decode (rm/rmvb, DivX-era AVI, FLV,
+    // WMV…): ask the desktop shell to decode it with the bundled ffmpeg into a
+    // temporary MP4, then play that. Normal files never take this path, so
+    // quality/smoothness/speed are unchanged for them.
+    if (mo?.transcode && (current.path || current.source === "file") && !transcodeTried.current.has(id)) {
+      transcodeTried.current.add(id);
+      setBuffering(true);
+      showOsd(t("osd_converting"));
+      try {
+        const res = await mo.transcode(current.path || current.url);
+        if (res && res.ok && res.url) {
+          setPlaylist((p) =>
+            p.map((i) =>
+              i.id === id
+                ? { ...i, fallbackUrl: res.url, kind: res.hasVideo === false ? "audio" : i.kind }
+                : i,
+            ),
+          );
+          setFallbackIds((s) => new Set(s).add(id));
+          return;
+        }
+      } catch {
+        /* fall through to the error state */
+      }
+      setBuffering(false);
+    }
+
+    if (current.source === "url" && !fallbackIds.has(id)) {
+      setFallbackIds((s) => new Set(s).add(id));
       return;
     }
     setError(true);
@@ -996,7 +1117,7 @@ export default function App() {
           />
         )}
 
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           {/* ------------------------------ stage ------------------------------ */}
           <main
             className="relative min-w-0 flex-1 overflow-hidden bg-black"
@@ -1021,10 +1142,10 @@ export default function App() {
                   <video
                     key={`${current.id}${usesFallback ? "-f" : ""}`}
                     ref={setVideo}
-                    src={current.url}
+                    src={current.fallbackUrl || current.url}
                     autoPlay
                     playsInline
-                    crossOrigin={current.source === "url" && !usesFallback ? "anonymous" : undefined}
+                    crossOrigin={current.source === "url" && current.url.startsWith("http") && !usesFallback ? "anonymous" : undefined}
                     className={cn("h-full w-full bg-black", current.kind === "audio" && "hidden")}
                     style={videoStyle}
                     onPlay={() => {
@@ -1049,13 +1170,17 @@ export default function App() {
                 onFolder={() => pick("folder", true)}
                 onUrl={() => setDialog("url")}
                 onDemo={() => playUrl(DEMO_URL, "Big Buck Bunny (Blender Foundation).mp4")}
-                onSaveCopy={A.saveApp}
                 canInstall={!isDesktop && !!installEvt}
                 onInstall={A.install}
               />
             )}
 
 
+
+            {/* audio has no picture — show a live "now playing" visual instead of a black screen */}
+            {current && current.kind === "audio" && (
+              <AudioHero name={current.name} playing={playing && !buffering} />
+            )}
 
             <SubtitleOverlay video={videoEl} cues={cues} style={sub} />
 
@@ -1169,6 +1294,14 @@ export default function App() {
           )}
         </div>
 
+        {/* narrow-window drawer backdrop */}
+        {panelOpen && !fullscreen && (
+          <div
+            className="fixed inset-0 z-20 bg-black/50 min-[760px]:hidden"
+            onClick={() => setPanelOpen(false)}
+          />
+        )}
+
         {!fullscreen && <div className="shrink-0 border-t border-white/[0.06] bg-[#12141a]">{controlBar()}</div>}
 
         {!fullscreen && showStatus && (
@@ -1181,16 +1314,8 @@ export default function App() {
         {dialog === "info" && (
           <InfoDialog item={current} duration={duration} width={dims.w} height={dims.h} onClose={() => setDialog(null)} />
         )}
-        {dialog === "downloads" && (
-          <Modal title={t("dl_title")} onClose={() => setDialog(null)} width="max-w-lg">
-            <DownloadPanel variant="card" onSaveCopy={A.saveApp} />
-          </Modal>
-        )}
         {dialog === "help" && (
-          <HelpDialog
-            onClose={() => setDialog(null)}
-            keymap={keymap} setKeymap={setKeymap} onSaveApp={(!isDesktop && standalone) ? A.saveApp : undefined}
-          />
+          <HelpDialog onClose={() => setDialog(null)} keymap={keymap} setKeymap={setKeymap} />
         )}
 
         {/* hidden pickers */}

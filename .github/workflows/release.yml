@@ -1,0 +1,86 @@
+name: Build release
+
+on:
+  push:
+    branches: [arena/631ae706-mop]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.1)"
+        required: false
+        type: string
+      notes:
+        description: "Release notes"
+        required: false
+        type: string
+        default: "إصلاحات وتحسينات."
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The release tag follows the app version unless overridden via the
+      # workflow input — so a plain push always publishes the right version.
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Download ffmpeg / ffprobe (legacy-format fallback)
+        shell: bash
+        continue-on-error: true
+        run: |
+          mkdir -p desktop/resources/ffmpeg
+          cd desktop/resources/ffmpeg
+          # eugeneware/ffmpeg-static ships static win32-x64 binaries (.gz).
+          for f in ffmpeg-win32-x64 ffprobe-win32-x64; do
+            echo "downloading $f"
+            curl -fsSL --retry 3 -o "$f.gz" \
+              "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/$f.gz" \
+              || gh release download b6.0 --repo eugeneware/ffmpeg-static --pattern "$f.gz" --dir .
+            gunzip -f "$f.gz" 2>/dev/null || true
+            # Fallback: raw (uncompressed) asset.
+            if [ ! -f "$f" ]; then
+              curl -fsSL --retry 3 -o "$f" \
+                "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/$f" || true
+            fi
+          done
+          # The release assets are named ffmpeg-win32-x64 / ffprobe-win32-x64.
+          [ -f ffmpeg-win32-x64 ] && mv -f ffmpeg-win32-x64 ffmpeg.exe
+          [ -f ffprobe-win32-x64 ] && mv -f ffprobe-win32-x64 ffprobe.exe
+          chmod +x ffmpeg.exe ffprobe.exe 2>/dev/null || true
+          ls -la
+
+      - name: Build Windows artifacts
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || steps.ver.outputs.tag }}
+          NOTES: ${{ github.event.inputs.notes || 'إصلاحات وتحسينات.' }}
+        run: |
+          gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload "$TAG" desktop/release/*.exe --clobber
+          gh release view "$TAG"

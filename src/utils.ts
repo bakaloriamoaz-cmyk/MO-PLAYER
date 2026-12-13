@@ -5,6 +5,40 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
+/** Directory part of an absolute path (works with / and \). */
+export const dirOfPath = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
+
+/** Build a file:// URL in the renderer (Node's pathToFileURL lives in main). */
+export const pathToFileUrl = (p: string) => {
+  const parts = p.replace(/\\/g, "/").split("/").filter(Boolean);
+  // Keep a Windows drive letter (C:) unescaped; encode everything else.
+  const enc = parts.map((part) => (/^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part)));
+  return "file:///" + enc.join("/");
+};
+
+/** Same location, tolerant of slashes/case (file:// URLs from main). */
+export const sameUrl = (a: string, b: string) =>
+  a.replace(/\\/g, "/").toLowerCase() === b.replace(/\\/g, "/").toLowerCase();
+
+/** Guard for the saved playlist in localStorage. */
+export const isValidPlaylist = (v: unknown): boolean =>
+  Array.isArray(v) &&
+  v.every(
+    (i) =>
+      i &&
+      typeof i === "object" &&
+      typeof (i as { name?: unknown }).name === "string" &&
+      typeof (i as { url?: unknown }).url === "string" &&
+      typeof (i as { id?: unknown }).id === "string",
+  );
+
+/**
+ * "منع الإشعارات" (desktop): hold the player above popup windows such as IDM
+ * while media is loaded/playing or the window is fullscreen. The app itself
+ * never raises a notification; this is the always-on-top decision used by App.
+ */
+export const shouldStayOnTop = (playing: boolean, fullscreen: boolean, hasMedia = false) => playing || fullscreen || hasMedia;
+
 export function fmtTime(s: number, forceHours = false) {
   if (!isFinite(s) || s < 0) s = 0;
   const h = Math.floor(s / 3600);
@@ -27,25 +61,41 @@ export function fmtSize(bytes?: number) {
   return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-const VIDEO_EXT = ["mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv", "wmv", "flv", "ts", "mpg", "mpeg", "3gp"];
-const AUDIO_EXT = ["mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba"];
-const SUB_EXT = ["srt", "vtt", "ass", "ssa"];
+// Containers the browser can usually open (mp4/webm/mkv/mov/ogv/…). Legacy
+// containers (avi/flv/wmv/rm/…) are listed too — Chromium often demuxes them —
+// and anything it can't decode falls back to the desktop remuxer (ffmpeg).
+const VIDEO_EXT = [
+  "mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv", "wmv", "flv", "ts", "mpg", "mpeg", "3gp",
+  "m2ts", "mts", "vob", "mxf", "divx", "asf", "f4v", "mpe", "mpv", "m2v", "3g2", "qt",
+];
+const AUDIO_EXT = [
+  "mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba",
+  "aiff", "aif", "ape", "mka", "ac3", "dts", "amr", "au", "ra", "ram", "mid", "midi",
+];
+// RealMedia (.rm/.rmvb/.ra/.ram) — only playable after the desktop remuxer
+// decodes them; Chromium has no RealMedia decoder.
+const RARE_EXT = ["rm", "rmvb"];
+const SUB_EXT = ["srt", "vtt", "ass", "ssa", "sub", "idx"];
 
 export const extOf = (name: string) => (name.includes(".") ? name.split(".").pop()!.toLowerCase() : "");
 export const stripExt = (name: string) => name.replace(/\.[^./\\]+$/, "");
 
 export const isSubFile = (f: File) => SUB_EXT.includes(extOf(f.name));
 export const isAudioName = (name: string, type = "") => type.startsWith("audio/") || AUDIO_EXT.includes(extOf(name));
+/** RealMedia and similar containers Chromium cannot decode on its own. */
+export const isRareName = (name: string) => RARE_EXT.includes(extOf(name));
 export const isMediaFile = (f: File) =>
   (f.type && (f.type.startsWith("video/") || f.type.startsWith("audio/"))) ||
   VIDEO_EXT.includes(extOf(f.name)) ||
-  AUDIO_EXT.includes(extOf(f.name));
+  AUDIO_EXT.includes(extOf(f.name)) ||
+  isRareName(f.name);
 
 export const ACCEPT_ALL = [
   "video/*",
   "audio/*",
   ...VIDEO_EXT.map((e) => "." + e),
   ...AUDIO_EXT.map((e) => "." + e),
+  ...RARE_EXT.map((e) => "." + e),
   ...SUB_EXT.map((e) => "." + e),
 ].join(",");
 export const ACCEPT_SUB = SUB_EXT.map((e) => "." + e).join(",");
@@ -81,9 +131,12 @@ function parseSrtVtt(text: string): SubCue[] {
     const lines = block.split("\n");
     const idx = lines.findIndex((l) => l.includes("-->"));
     if (idx < 0) continue;
-    const [a, b] = lines[idx].split("-->");
+    const sep = lines[idx].indexOf("-->");
+    const a = lines[idx].slice(0, sep);
+    // Guard the end timestamp: one malformed line must not throw away the whole file.
+    const b = (lines[idx].slice(sep + 3).trim().split(/\s+/)[0]) ?? "";
     const start = parseTimestamp(a);
-    const end = parseTimestamp(b.trim().split(/\s+/)[0]);
+    const end = parseTimestamp(b);
     const body = cleanText(lines.slice(idx + 1).join("\n"));
     if (!isNaN(start) && !isNaN(end) && body) cues.push({ start, end, text: body });
   }
@@ -156,14 +209,22 @@ export function activeCueText(cues: SubCue[], t: number): string {
 /*  Persistent state                                                  */
 /* ------------------------------------------------------------------ */
 
-export function usePersistentState<T>(key: string, initial: T) {
+export function usePersistentState<T>(key: string, initial: T, isValid?: (v: unknown) => boolean) {
   const full = "naseem." + key;
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(full);
       if (raw === null) return initial;
       const parsed = JSON.parse(raw);
-      if (initial && typeof initial === "object" && !Array.isArray(initial)) {
+      // A corrupt/unsupported stored value must never crash rendering.
+      if (isValid && !isValid(parsed)) return initial;
+      const typeOk =
+        typeof initial === "string" ? typeof parsed === "string" :
+        typeof initial === "number" ? typeof parsed === "number" :
+        typeof initial === "boolean" ? typeof parsed === "boolean" : true;
+      if (!typeOk) return initial;
+      if (initial !== null && typeof initial === "object" && !Array.isArray(initial)) {
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return initial;
         return { ...(initial as object), ...(parsed as object) } as T;
       }
       return parsed as T;

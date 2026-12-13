@@ -59,7 +59,7 @@ function MenuList({ items, close }: { items: MenuEntry[]; close: () => void }) {
   return (
     <div
       dir={dir}
-      className="anim-pop min-w-[220px] rounded-lg border border-white/10 bg-[#1a1d23]/[0.97] py-1.5 text-[13px] text-slate-200 shadow-2xl shadow-black/70 backdrop-blur-md"
+      className="anim-pop min-w-[220px] max-w-[calc(100vw-16px)] rounded-lg border border-white/10 bg-[#1a1d23]/[0.97] py-1.5 text-[13px] text-slate-200 shadow-2xl shadow-black/70 backdrop-blur-md"
     >
       {items.map((it, i) => {
         if (it.type === "sep") return <div key={i} className="mx-2.5 my-1 h-px bg-white/[0.08]" />;

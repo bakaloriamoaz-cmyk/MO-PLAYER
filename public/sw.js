@@ -1,5 +1,6 @@
-// Naseem Player — minimal offline cache (network first, cache fallback)
-const CACHE = "naseem-v1";
+// MO-PLAYER — minimal offline cache (network first, cache fallback).
+// Bump the version whenever the app shell changes so offline users get the new build.
+const CACHE = "mo-player-v1.5.1";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
