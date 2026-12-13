@@ -189,6 +189,7 @@ public/        أيقونات وPWA (manifest + service worker)
 
 - سجل التغييرات الكامل: [CHANGELOG.md](CHANGELOG.md)
 - تفاصيل التشغيل على ويندوز وPWA: [WINDOWS.md](WINDOWS.md)
+- الترخيص: المشروع مرخّص بموجب [MIT](LICENSE).
 
 <div align="center">
 
