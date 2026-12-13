@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ⬇️ تحميل أحدث إصدار
+    url: https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest
+    about: نسخة ويندوز المحمولة والمُثبّت.
+  - name: 📄 قراءة سجل التغييرات
+    url: https://github.com/bakaloriamoaz-cmyk/MOP/blob/arena/631ae706-mop/CHANGELOG.md
+    about: تعرف على ما تغيّر في كل إصدار قبل أن تفتح بلاغًا.
