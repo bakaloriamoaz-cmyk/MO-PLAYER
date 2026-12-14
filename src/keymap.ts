@@ -30,7 +30,7 @@ export const DEFAULT_KEYMAP: Record<string, string> = {
 
 export const ACTION_LABELS: Record<string, string> = {
   play: "play_pause", stop: "stop", prev: "prev", next: "next",
-  seekBack: "back10", seekFwd: "fwd10", frameBack: "frame_back", frameFwd: "frame_step",
+  seekBack: "back1", seekFwd: "fwd1", frameBack: "frame_back", frameFwd: "frame_step",
   volUp: "vol_up", volDown: "vol_down", mute: "mute",
   speedDown: "sc_speed", speedUp: "sc_speed", speedReset: "speed_reset",
   ab: "ab_loop", full: "fullscreen", panel: "toggle_panel", pip: "pip",

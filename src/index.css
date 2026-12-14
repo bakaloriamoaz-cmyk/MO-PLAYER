@@ -78,6 +78,9 @@ body {
 .rng::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 .rng:disabled { opacity: 0.4; cursor: default; }
 
+/* Idle pointer: hide the cursor on the whole app while it is idle */
+.cursor-none, .cursor-none * { cursor: none !important; }
+
 /* Animations */
 @keyframes eqbar {
   0%, 100% { transform: scaleY(0.25); }

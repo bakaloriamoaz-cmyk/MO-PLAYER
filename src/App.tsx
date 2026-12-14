@@ -131,6 +131,8 @@ export default function App() {
   const [osd, setOsd] = useState<{ text: string; n: number } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
+  // Idle pointer: hidden after a short pause, back on the first movement.
+  const [cursorHidden, setCursorHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<PopupState | null>(null);
   const [dialog, setDialog] = useState<null | "url" | "info" | "help">(null);
@@ -143,6 +145,7 @@ export default function App() {
   const replaceMode = useRef(true);
   const osdTimer = useRef<number>(undefined);
   const hideTimer = useRef<number>(undefined);
+  const cursorTimer = useRef<number>(undefined);
   const clickTimer = useRef<number>(undefined);
   const barHover = useRef(false);
   const probed = useRef<Set<string>>(new Set());
@@ -152,6 +155,9 @@ export default function App() {
   const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
+  /** latest media item, for timers that fire after the render they came from */
+  const currentRef = useRef(current);
+  currentRef.current = current;
   const usesFallback = !!current && fallbackIds.has(current.id);
   const graphOk = !current || current.source === "file" || !usesFallback;
 
@@ -750,6 +756,24 @@ export default function App() {
       if (!barHover.current) setUiVisible(false);
     }, 2500);
   };
+
+  // Idle cursor auto-hide. Runs in windowed mode too (not just fullscreen), and
+  // the timer restarts on every movement — so the pointer can never get stuck
+  // on screen the way the old fullscreen-only rule sometimes did.
+  const IDLE_CURSOR_MS = 2500;
+  const bumpCursor = () => {
+    setCursorHidden(false);
+    window.clearTimeout(cursorTimer.current);
+    cursorTimer.current = window.setTimeout(() => {
+      if (currentRef.current) setCursorHidden(true);
+    }, IDLE_CURSOR_MS);
+  };
+  useEffect(() => () => window.clearTimeout(cursorTimer.current), []);
+  // Media on screen starts the idle countdown immediately.
+  useEffect(() => {
+    if (current) bumpCursor();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
   useEffect(() => {
     if (fullscreen) bump();
     else setUiVisible(true);
@@ -893,8 +917,9 @@ export default function App() {
           case "stop": return A.stop();
           case "prev": return A.prev();
           case "next": return A.next();
-          case "seekBack": return A.seekBy(-(ctrl ? 30 : e.shiftKey ? 1 : 5));
-          case "seekFwd": return A.seekBy(ctrl ? 30 : e.shiftKey ? 1 : 5);
+          // Plain arrows step 1 s (was 5 s); Shift = 5 s, Ctrl = 30 s.
+          case "seekBack": return A.seekBy(-(ctrl ? 30 : e.shiftKey ? 5 : 1));
+          case "seekFwd": return A.seekBy(ctrl ? 30 : e.shiftKey ? 5 : 1);
           case "volUp": return A.changeVolume(0.05);
           case "volDown": return A.changeVolume(-0.05);
           case "frameBack": return A.frameStep(-1);
@@ -1081,8 +1106,14 @@ export default function App() {
         ref={rootRef}
         dir="ltr"
         data-accent={accent}
-        className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#0b0c0f] text-slate-200"
-        onMouseMove={bump}
+        className={cn(
+          "relative flex h-full w-full select-none flex-col overflow-hidden bg-[#0b0c0f] text-slate-200",
+          cursorHidden && "cursor-none",
+        )}
+        onMouseMove={() => {
+          bump();
+          bumpCursor();
+        }}
         onContextMenu={(e) => {
           if ((e.target as HTMLElement).tagName === "INPUT") return;
           e.preventDefault();

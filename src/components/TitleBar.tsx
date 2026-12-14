@@ -1,8 +1,8 @@
-import { ChevronDown, Maximize, PanelRight, PictureInPicture2 } from "lucide-react";
+import { ChevronDown, Maximize, Menu, PanelRight, PictureInPicture2 } from "lucide-react";
 import { useT } from "../i18n";
 import type { Actions } from "../menu";
 import type { Lang } from "../types";
-import { IconButton, Logo } from "./ui";
+import { IconButton } from "./ui";
 
 interface Props {
   title: string;
@@ -36,7 +36,7 @@ export function TitleBar({ title, lang, hasMedia, panelOpen, actions, onMenu }: 
           title={t("menu")}
           className="app-no-drag flex h-8 items-center gap-2 rounded-md px-2 transition hover:bg-white/10 active:scale-95"
         >
-          <Logo size={20} />
+          <Menu size={17} className="shrink-0 text-slate-300" />
           <span className="text-[13px] font-semibold tracking-wide text-slate-100">{t("app_name")}</span>
           <ChevronDown size={14} className="text-slate-500" />
         </button>

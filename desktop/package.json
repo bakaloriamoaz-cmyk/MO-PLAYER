@@ -1,7 +1,7 @@
 {
   "name": "mo-player-desktop",
   "productName": "MO-PLAYER",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "MO-PLAYER — Media player",
   "main": "main.cjs",
   "scripts": {
@@ -32,23 +32,306 @@
       {
         "from": "resources/ffmpeg",
         "to": "ffmpeg",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "fileAssociations": [
       {
-        "ext": ["mp4", "m4v", "webm", "mkv", "mov", "ogv", "avi", "wmv", "flv", "ts", "mpg", "mpeg", "3gp", "m2ts", "mts", "vob", "divx", "asf", "f4v", "rm", "rmvb"],
-        "name": "MO-PLAYER Video",
-        "description": "Video file"
+        "ext": "mp4",
+        "name": "MO-PLAYER MP4",
+        "description": "Video file",
+        "icon": "resources/fileicons/mp4.ico"
       },
       {
-        "ext": ["mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba", "aiff", "aif", "ape", "mka", "ac3", "dts", "amr", "au", "ra", "ram", "mid", "midi"],
-        "name": "MO-PLAYER Audio",
-        "description": "Audio file"
+        "ext": "m4v",
+        "name": "MO-PLAYER M4V",
+        "description": "Video file",
+        "icon": "resources/fileicons/m4v.ico"
+      },
+      {
+        "ext": "mkv",
+        "name": "MO-PLAYER MKV",
+        "description": "Video file",
+        "icon": "resources/fileicons/mkv.ico"
+      },
+      {
+        "ext": "webm",
+        "name": "MO-PLAYER WEBM",
+        "description": "Video file",
+        "icon": "resources/fileicons/webm.ico"
+      },
+      {
+        "ext": "mov",
+        "name": "MO-PLAYER MOV",
+        "description": "Video file",
+        "icon": "resources/fileicons/mov.ico"
+      },
+      {
+        "ext": "ogv",
+        "name": "MO-PLAYER OGV",
+        "description": "Video file",
+        "icon": "resources/fileicons/ogv.ico"
+      },
+      {
+        "ext": "ts",
+        "name": "MO-PLAYER TS",
+        "description": "Video file",
+        "icon": "resources/fileicons/ts.ico"
+      },
+      {
+        "ext": "m2ts",
+        "name": "MO-PLAYER M2TS",
+        "description": "Video file",
+        "icon": "resources/fileicons/m2ts.ico"
+      },
+      {
+        "ext": "mts",
+        "name": "MO-PLAYER MTS",
+        "description": "Video file",
+        "icon": "resources/fileicons/mts.ico"
+      },
+      {
+        "ext": "3gp",
+        "name": "MO-PLAYER 3GP",
+        "description": "Video file",
+        "icon": "resources/fileicons/3gp.ico"
+      },
+      {
+        "ext": "3g2",
+        "name": "MO-PLAYER 3G2",
+        "description": "Video file",
+        "icon": "resources/fileicons/3g2.ico"
+      },
+      {
+        "ext": "qt",
+        "name": "MO-PLAYER QT",
+        "description": "Video file",
+        "icon": "resources/fileicons/qt.ico"
+      },
+      {
+        "ext": "mpg",
+        "name": "MO-PLAYER MPG",
+        "description": "Video file",
+        "icon": "resources/fileicons/mpg.ico"
+      },
+      {
+        "ext": "mpeg",
+        "name": "MO-PLAYER MPEG",
+        "description": "Video file",
+        "icon": "resources/fileicons/mpeg.ico"
+      },
+      {
+        "ext": "mpe",
+        "name": "MO-PLAYER MPE",
+        "description": "Video file",
+        "icon": "resources/fileicons/mpe.ico"
+      },
+      {
+        "ext": "mpv",
+        "name": "MO-PLAYER MPV",
+        "description": "Video file",
+        "icon": "resources/fileicons/mpv.ico"
+      },
+      {
+        "ext": "m2v",
+        "name": "MO-PLAYER M2V",
+        "description": "Video file",
+        "icon": "resources/fileicons/m2v.ico"
+      },
+      {
+        "ext": "avi",
+        "name": "MO-PLAYER AVI",
+        "description": "Video file",
+        "icon": "resources/fileicons/avi.ico"
+      },
+      {
+        "ext": "divx",
+        "name": "MO-PLAYER DIVX",
+        "description": "Video file",
+        "icon": "resources/fileicons/divx.ico"
+      },
+      {
+        "ext": "wmv",
+        "name": "MO-PLAYER WMV",
+        "description": "Video file",
+        "icon": "resources/fileicons/wmv.ico"
+      },
+      {
+        "ext": "asf",
+        "name": "MO-PLAYER ASF",
+        "description": "Video file",
+        "icon": "resources/fileicons/asf.ico"
+      },
+      {
+        "ext": "flv",
+        "name": "MO-PLAYER FLV",
+        "description": "Video file",
+        "icon": "resources/fileicons/flv.ico"
+      },
+      {
+        "ext": "f4v",
+        "name": "MO-PLAYER F4V",
+        "description": "Video file",
+        "icon": "resources/fileicons/f4v.ico"
+      },
+      {
+        "ext": "vob",
+        "name": "MO-PLAYER VOB",
+        "description": "Video file",
+        "icon": "resources/fileicons/vob.ico"
+      },
+      {
+        "ext": "rm",
+        "name": "MO-PLAYER RM",
+        "description": "Video file",
+        "icon": "resources/fileicons/rm.ico"
+      },
+      {
+        "ext": "rmvb",
+        "name": "MO-PLAYER RMVB",
+        "description": "Video file",
+        "icon": "resources/fileicons/rmvb.ico"
+      },
+      {
+        "ext": "mp3",
+        "name": "MO-PLAYER MP3",
+        "description": "Audio file",
+        "icon": "resources/fileicons/mp3.ico"
+      },
+      {
+        "ext": "flac",
+        "name": "MO-PLAYER FLAC",
+        "description": "Audio file",
+        "icon": "resources/fileicons/flac.ico"
+      },
+      {
+        "ext": "wav",
+        "name": "MO-PLAYER WAV",
+        "description": "Audio file",
+        "icon": "resources/fileicons/wav.ico"
+      },
+      {
+        "ext": "ogg",
+        "name": "MO-PLAYER OGG",
+        "description": "Audio file",
+        "icon": "resources/fileicons/ogg.ico"
+      },
+      {
+        "ext": "oga",
+        "name": "MO-PLAYER OGA",
+        "description": "Audio file",
+        "icon": "resources/fileicons/oga.ico"
+      },
+      {
+        "ext": "m4a",
+        "name": "MO-PLAYER M4A",
+        "description": "Audio file",
+        "icon": "resources/fileicons/m4a.ico"
+      },
+      {
+        "ext": "aac",
+        "name": "MO-PLAYER AAC",
+        "description": "Audio file",
+        "icon": "resources/fileicons/aac.ico"
+      },
+      {
+        "ext": "opus",
+        "name": "MO-PLAYER OPUS",
+        "description": "Audio file",
+        "icon": "resources/fileicons/opus.ico"
+      },
+      {
+        "ext": "wma",
+        "name": "MO-PLAYER WMA",
+        "description": "Audio file",
+        "icon": "resources/fileicons/wma.ico"
+      },
+      {
+        "ext": "weba",
+        "name": "MO-PLAYER WEBA",
+        "description": "Audio file",
+        "icon": "resources/fileicons/weba.ico"
+      },
+      {
+        "ext": "aiff",
+        "name": "MO-PLAYER AIFF",
+        "description": "Audio file",
+        "icon": "resources/fileicons/aiff.ico"
+      },
+      {
+        "ext": "aif",
+        "name": "MO-PLAYER AIF",
+        "description": "Audio file",
+        "icon": "resources/fileicons/aif.ico"
+      },
+      {
+        "ext": "ape",
+        "name": "MO-PLAYER APE",
+        "description": "Audio file",
+        "icon": "resources/fileicons/ape.ico"
+      },
+      {
+        "ext": "mka",
+        "name": "MO-PLAYER MKA",
+        "description": "Audio file",
+        "icon": "resources/fileicons/mka.ico"
+      },
+      {
+        "ext": "ac3",
+        "name": "MO-PLAYER AC3",
+        "description": "Audio file",
+        "icon": "resources/fileicons/ac3.ico"
+      },
+      {
+        "ext": "dts",
+        "name": "MO-PLAYER DTS",
+        "description": "Audio file",
+        "icon": "resources/fileicons/dts.ico"
+      },
+      {
+        "ext": "amr",
+        "name": "MO-PLAYER AMR",
+        "description": "Audio file",
+        "icon": "resources/fileicons/amr.ico"
+      },
+      {
+        "ext": "au",
+        "name": "MO-PLAYER AU",
+        "description": "Audio file",
+        "icon": "resources/fileicons/au.ico"
+      },
+      {
+        "ext": "ra",
+        "name": "MO-PLAYER RA",
+        "description": "Audio file",
+        "icon": "resources/fileicons/ra.ico"
+      },
+      {
+        "ext": "ram",
+        "name": "MO-PLAYER RAM",
+        "description": "Audio file",
+        "icon": "resources/fileicons/ram.ico"
+      },
+      {
+        "ext": "mid",
+        "name": "MO-PLAYER MID",
+        "description": "Audio file",
+        "icon": "resources/fileicons/mid.ico"
+      },
+      {
+        "ext": "midi",
+        "name": "MO-PLAYER MIDI",
+        "description": "Audio file",
+        "icon": "resources/fileicons/midi.ico"
       }
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "resources/icon.ico"
     },
     "portable": {

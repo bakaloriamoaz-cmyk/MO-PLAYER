@@ -97,6 +97,32 @@ test("ffmpeg bridge: path conversion and graceful degradation", async () => {
   assert.equal(t.ok, false);
 });
 
+test("file icons: every associated format ships its own icon", () => {
+  const pkg = require("./package.json");
+  const assoc = pkg.build.fileAssociations;
+  assert.ok(Array.isArray(assoc) && assoc.length > 0);
+  const seen = new Set();
+  for (const item of assoc) {
+    const exts = Array.isArray(item.ext) ? item.ext : [item.ext];
+    for (const ext of exts) {
+      assert.ok(!seen.has(ext), `duplicate association for .${ext}`);
+      seen.add(ext);
+    }
+    // A per-format icon is what keeps artwork-less files distinguishable in
+    // Explorer instead of every format showing the same application icon.
+    assert.ok(item.icon, `missing icon for ${exts.join(", ")}`);
+    const file = path.join(__dirname, item.icon);
+    assert.ok(fs.existsSync(file), `icon not found: ${item.icon}`);
+    const fd = fs.openSync(file, "r");
+    const head = Buffer.alloc(4);
+    fs.readSync(fd, head, 0, 4, 0);
+    fs.closeSync(fd);
+    // ICO header: reserved 0, type 1.
+    assert.equal(head.readUInt16LE(0), 0);
+    assert.equal(head.readUInt16LE(2), 1);
+  }
+});
+
 test("popup blocker: targets IDM popups only", () => {
   const pb = require("./popup-block.cjs");
   // IDM popups are blocked…
