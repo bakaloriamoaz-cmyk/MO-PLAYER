@@ -13,9 +13,9 @@
        تشغيل فيديو, مشغل ميديا -->
 
   <!-- روابط سريعة -->
-  [![تحميل أحدث إصدار](https://img.shields.io/badge/%E2%AC%87%20Download-MO--PLAYER.exe-00d2ff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe)
-  [![أحدث إصدار](https://img.shields.io/github/v/release/bakaloriamoaz-cmyk/MOP?style=for-the-badge&label=Latest&color=00d2ff)](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest)
-  [![كل التحميلات](https://img.shields.io/github/downloads/bakaloriamoaz-cmyk/MOP/total?style=for-the-badge&label=Downloads&color=7c5cff)](https://github.com/bakaloriamoaz-cmyk/MOP/releases)
+  [![تحميل أحدث إصدار](https://img.shields.io/badge/%E2%AC%87%20Download-MO--PLAYER.exe-00d2ff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/latest/download/MO-PLAYER.exe)
+  [![أحدث إصدار](https://img.shields.io/github/v/release/bakaloriamoaz-cmyk/MOP?style=for-the-badge&label=Latest&color=00d2ff)](https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/latest)
+  [![كل التحميلات](https://img.shields.io/github/downloads/bakaloriamoaz-cmyk/MO-PLAYER/total?style=for-the-badge&label=Downloads&color=7c5cff)](https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases)
   ![المنصة](https://img.shields.io/badge/Platform-Windows-00a3ff?style=for-the-badge&logo=windows)
   ![التقنيات](https://img.shields.io/badge/TypeScript-React-Electron-3178c6?style=for-the-badge)
 
@@ -40,14 +40,14 @@
 
 ## ⬇️ التحميل
 
-> **ابدأ من هنا:** حمّل النسخة المحمولة بنقر واحد، أو تصفّح كل الإصدارات من صفحة [Releases](https://github.com/bakaloriamoaz-cmyk/MOP/releases).
+> **ابدأ من هنا:** حمّل النسخة المحمولة بنقر واحد، أو تصفّح كل الإصدارات من صفحة [Releases](https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases).
 
 | الملف | النوع | الوصف |
 |-------|-------|-------|
-| [**MO-PLAYER.exe**](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe) | محمولة (Portable) | نقر مزدوج وتشتغل فورًا — بلا تثبيت وبلا إنترنت. تتضمن **ffmpeg** مدمجًا لدعم الصيغ القديمة. |
+| [**MO-PLAYER.exe**](https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/latest/download/MO-PLAYER.exe) | محمولة (Portable) | نقر مزدوج وتشتغل فورًا — بلا تثبيت وبلا إنترنت. تتضمن **ffmpeg** مدمجًا لدعم الصيغ القديمة. |
 | `MO-PLAYER-Setup-*.exe` | مُثبِّت (Installer) | يُسجّل ارتباطات الصيغ ويكون أسرع في الفتح. يُبنى من المصدر. |
 
-**كل الإصدارات القديمة والحالية:** <https://github.com/bakaloriamoaz-cmyk/MOP/releases>
+**كل الإصدارات القديمة والحالية:** <https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases>
 
 ### كيف تشغّله؟
 1. حمّل **MO-PLAYER.exe** من الرابط أعلاه.
@@ -60,6 +60,13 @@
 ---
 
 ## 🆕 ما الجديد في أحدث إصدار
+
+**v1.6.1 — الإصلاحات والتحسينات**
+- **رجوع شعار MO-PLAYER إلى شريط العنوان** — كان اختفى في v1.6.0 من غير قصد، ورجع مكانه بجانب اسم البرنامج.
+- **إصلاح «صوت بدون صورة» واختفاء التطبيق من شريط المهام** — في بعض الأحيان كانت النافذة تبقى مخفية والتشغيل يكمل (صوت فقط)، فيظهر إن التطبيق غير موجود في شريط المهام وياضطر المستخدم يقفله من مدير المهام. الآن النافذة بتظهر من عدة إشارات + مؤقّت احتياطي، وأي انهيار في معالج الرسوم (GPU/renderer) يعيد تحميل الصفحة تلقائيًا فترجع الصورة.
+- **أغلفة الصيغ بشعار أوضح** — الشعار بقى أكبر وأوضح جوه ختم أبيض على أيقونة كل صيغة (MP4 / MKV / MP3 …)، فتبقى مقروءة حتى من حجم صغير جدًا في مستكشف الملفات.
+- **خطوة الأسهم رجعت 5 ثواني** — السهم العادي = 5 ثوانٍ، `Shift` = ثانية واحدة، `Ctrl` = 30 ثانية.
+- كل المميزات الأساسية زي ما هي: إخفاء مؤشر الفأرة التلقائي، أغلفة الصيغ، الصيغ الإضافية، ومنع إشعارات IDM.
 
 **v1.5.1 — إصلاح منع إشعارات IDM**
 - إعادة تأكيد الـ topmost كل 3 ثوانٍ (ويندوز كان يمسح العلامة بصمت).
@@ -121,7 +128,7 @@
 | المفتاح | الوظيفة |
 |---------|---------|
 | `مسافة` | تشغيل / إيقاف |
-| `← →` | تقديم / ترجيع 5 ثوانٍ |
+| `← →` | تقديم / ترجيع **5 ثوانٍ** (Shift = ثانية، Ctrl = 30 ثانية) |
 | `↑ ↓` | رفع / خفض الصوت |
 | `F` | ملء الشاشة |
 | `[ ]` | بطّئ / سرّع |

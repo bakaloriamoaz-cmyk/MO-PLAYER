@@ -4,6 +4,42 @@
 
 ---
 
+## [v1.6.1] — 2026-12-19
+
+### إصلاح: النافذة كانت تختفي (صوت بدون صورة + لا ظهور في شريط المهام)
+- السبب: النافذة كانت تُنشأ بـ `show: false` وتعتمد على حدث `ready-to-show` **فقط**. عندما لا يكتمل أول رسم، يبقى التطبيق يعمل (الصوت يشتغل) من غير نافذة ولا زر في شريط المهام — فيضطر المستخدم لقتله من مدير المهام.
+- الآن تُعرض النافذة من `ready-to-show` و`did-finish-load` بالإضافة إلى **مؤقّت احتياطي (4 ثوانٍ)**، مع `setSkipTaskbar(false)` بشكل صريح.
+- انهيار معالج الرسوم (`render-process-gone`) أو عدم استجابة الصفحة يعيد تحميلها تلقائيًا بدل بقاء النافذة فارغة.
+- نفس الضمانات في `second-instance` و`restore` (الرجوع من وضع الصورة داخل صورة PiP).
+- اختبارات جديدة في `desktop/main-checks.cjs` تغطي العرض، والاسترجاع، وإعادة التحميل.
+
+### إصلاح: شعار شريط العنوان
+- شعار MO-PLAYER كان اختفى من شريط العنوان في v1.6.0؛ رجع `<Logo size={20}>` بجانب اسم البرنامج.
+
+### تحسين: أغلفة الصيغ بشعار أوضح
+- `desktop/scripts/gen-fileicons.py`: الشعار أصبح أكبر (134/256) على **ختم أبيض دائري** يضمن التباين على كل ألوان العائلات، واسم الصيغة تحته.
+- في الأحجام الأصغر من 40px يظهر الشعار فقط بأكبر حجم مقروء (الاسم لا يُقرأ هناك أصلًا).
+- إعادة توليد الـ 48 أيقونة في `desktop/resources/fileicons/`.
+
+### إصلاح: خطوة الأسهم
+- السهم العادي **5 ثوانٍ** (كان ثانية في v1.6.0)، `Shift` = ثانية واحدة، `Ctrl` = 30 ثانية.
+- تحديث وصف الاختصار في نافذة المساعدة (`sc_seek` + `sc_seek_mod`).
+
+---
+
+## [v1.6.0] — 2026-12-14
+
+### إضافة: أغلفة لكل صيغة
+- أيقونة خاصة بكل صيغة (48 صيغة) في مستكشف ويندوز عبر `fileAssociations` لكل امتداد، مع سكربت التوليد `desktop/scripts/gen-fileicons.py` واختبار في `desktop/main-checks.cjs`.
+
+### إضافة: إخفاء مؤشر الفأرة تلقائيًا
+- بعد 2.5 ثانية من الخمول أثناء وجود وسائط، ويظهر فورًا بأول حركة.
+
+### تغيير: خطوة الأسهم
+- الأسهم أصبحت ثانية واحدة (Shift = 5، Ctrl = 30) — وقد أُعيدت إلى 5 ثوانٍ في v1.6.1.
+
+---
+
 ## [v1.5.1] — 2026-12-13
 
 ### إصلاح: منع إشعارات IDM
@@ -105,12 +141,14 @@
 
 ---
 
-[v1.5.1]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.5.1
-[v1.5.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.5.0
-[v1.4.1]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.4.1
-[v1.4.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.4.0
-[v1.3.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.3.0
-[v1.2.1]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.2.1
-[v1.2.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.2.0
-[v1.1.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.1.0
-[v1.0.0]: https://github.com/bakaloriamoaz-cmyk/MOP/releases/tag/v1.0.0
+[v1.6.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.6.1
+[v1.6.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.6.0
+[v1.5.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.5.1
+[v1.5.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.5.0
+[v1.4.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.4.1
+[v1.4.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.4.0
+[v1.3.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.3.0
+[v1.2.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.2.1
+[v1.2.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.2.0
+[v1.1.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.1.0
+[v1.0.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.0.0

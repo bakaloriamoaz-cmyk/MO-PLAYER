@@ -60,7 +60,36 @@ function createWindow(filesToOpen) {
 
   Menu.setApplicationMenu(null);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+
+  // A hidden window still runs the page, so if the first paint never happens
+  // the app looks exactly like "audio plays but there is no window and no
+  // taskbar button" and has to be killed from Task Manager. Show it from
+  // several signals plus a fallback timer, so it can never stay hidden.
+  const reveal = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try { mainWindow.setSkipTaskbar(false); } catch { /* closing */ }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+  };
+  mainWindow.once("ready-to-show", reveal);
+  mainWindow.webContents.once("did-finish-load", reveal);
+  const revealTimer = setTimeout(reveal, 4000);
+  if (typeof revealTimer.unref === "function") revealTimer.unref();
+
+  // A renderer/GPU crash leaves the window alive but blank while audio keeps
+  // playing — reload the page so the picture comes back instead of the user
+  // being stuck with sound only.
+  mainWindow.webContents.on("render-process-gone", (_e, details) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const reason = details && details.reason;
+    if (reason === "crashed" || reason === "oom" || reason === "killed" || reason === "unknown") {
+      try { mainWindow.webContents.reload(); } catch { /* already gone */ }
+    }
+  });
+  mainWindow.webContents.on("unresponsive", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try { mainWindow.webContents.reload(); } catch { /* already gone */ }
+  });
 
   if (filesToOpen.length) mainWindow.loadURL(pageUrl(filesToOpen));
   else mainWindow.loadFile(INDEX);
@@ -73,7 +102,9 @@ ipcMain.on("minimize", () => { if (mainWindow) mainWindow.minimize(); });
 // so the player is visible again instead of staying hidden in the taskbar.
 ipcMain.on("restore", () => {
   if (!mainWindow) return;
+  try { mainWindow.setSkipTaskbar(false); } catch { /* closing */ }
   if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
   mainWindow.focus();
 });
 // "منع الإشعارات": keep the player above popup windows while it is active.
@@ -155,7 +186,9 @@ if (!gotLock) {
 } else {
   app.on("second-instance", (_e, argv) => {
     if (!mainWindow) return;
+    try { mainWindow.setSkipTaskbar(false); } catch { /* closing */ }
     if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
     const files = getFileArgs(argv);
     if (files.length) mainWindow.webContents.send("open-files", files.map((f) => pathToFileURL(f).href));
