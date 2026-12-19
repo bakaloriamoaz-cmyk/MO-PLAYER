@@ -132,7 +132,9 @@ export function HelpDialog({ onClose, keymap, setKeymap }: { onClose: () => void
           </li>
         ))}
       </ul>
-      <div dir={dir} className="mt-2" />
+      <p dir={dir} className="mt-2 text-center text-[11px] text-slate-500">
+        {t("sc_seek_mod")}
+      </p>
     </Modal>
   );
 }

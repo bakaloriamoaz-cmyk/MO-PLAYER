@@ -1,6 +1,6 @@
 {
   "name": "mo-player",
-  "version": "1.5.1",
+  "version": "1.6.1",
   "private": true,
   "description": "MO-PLAYER — a light, modern media player (web + Electron)",
   "type": "module",
