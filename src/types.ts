@@ -6,6 +6,18 @@ export type Aspect = "auto" | "16:9" | "4:3" | "21:9" | "1:1" | "stretch" | "cro
 export type PlayMode = "sequential" | "all" | "one" | "shuffle";
 export type TabId = "playlist" | "video" | "audio" | "sub";
 
+/** One audio stream reported by ffprobe (the index is zero-based per audio stream). */
+export interface AudioTrack {
+  index: number;
+  streamIndex: number | null;
+  codec: string;
+  language: string;
+  title: string;
+  channels: number;
+  layout: string;
+  default: boolean;
+}
+
 export interface PlaylistItem {
   id: string;
   /** stable key used to remember the playback position */
@@ -26,6 +38,8 @@ export interface PlaylistItem {
    * temporary MP4. Never persisted — it dies with the temp file.
    */
   fallbackUrl?: string;
+  /** audio-stream ordinal used to create the active desktop fallback */
+  fallbackAudioTrack?: number;
 }
 
 export interface SubCue {

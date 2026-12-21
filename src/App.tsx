@@ -23,6 +23,7 @@ import {
   type Accent,
   type Aspect,
   type AudioFx,
+  type AudioTrack,
   type Lang,
   type MenuEntry,
   type PlayMode,
@@ -126,6 +127,9 @@ export default function App() {
   const [cues, setCues] = useState<SubCue[]>([]);
   const [subName, setSubName] = useState("");
   const [fallbackIds, setFallbackIds] = useState<Set<string>>(() => new Set());
+  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
+  const [audioTrack, setAudioTrack] = useState<number | null>(null);
+  const [audioSwitching, setAudioSwitching] = useState(false);
 
   /* -------------------------------- UI --------------------------------- */
   const [osd, setOsd] = useState<{ text: string; n: number } | null>(null);
@@ -152,6 +156,10 @@ export default function App() {
   const probing = useRef(false);
   /** items already sent to the ffmpeg fallback, so we never loop on one file */
   const transcodeTried = useRef<Set<string>>(new Set());
+  const audioProbeFor = useRef<string | null>(null);
+  const audioRequest = useRef(0);
+  const selectedAudioTrackRef = useRef<{ id: string; index: number } | null>(null);
+  const pendingPlayback = useRef<{ id: string; time: number; play: boolean } | null>(null);
   const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
@@ -394,6 +402,64 @@ export default function App() {
     if (f) loadSubtitle(f);
   };
 
+  /** Switch a local multi-audio file by remuxing only the chosen stream. */
+  const chooseAudioTrack = async (index: number) => {
+    const mo = (window as any).moPlayer;
+    const item = currentRef.current;
+    const v = vref.current;
+    if (!item || !mo?.selectAudio) return;
+    const target = item.path || (/^file:/.test(item.url) ? item.url : null);
+    if (!target) {
+      showOsd(t("osd_audio_fail"));
+      return;
+    }
+    if (audioTrack === index && item.fallbackUrl) return;
+
+    const time = v && isFinite(v.currentTime) ? v.currentTime : 0;
+    const shouldPlay = v ? !v.paused : playing;
+    const request = ++audioRequest.current;
+    let completed = false;
+    setAudioSwitching(true);
+    setBuffering(true);
+    showOsd(t("osd_audio_switch"));
+    try {
+      const res = await mo.selectAudio(target, index);
+      if (request !== audioRequest.current || currentRef.current?.id !== item.id) {
+        if (res?.url) mo.cleanup(res.url);
+        return;
+      }
+      const url = res?.url || (res?.path ? pathToFileUrl(res.path) : "");
+      if (!res?.ok || !url) {
+        if (url) mo.cleanup(url);
+        showOsd(t("osd_audio_fail"));
+        return;
+      }
+      const previousFallback = currentRef.current?.fallbackUrl;
+      selectedAudioTrackRef.current = { id: item.id, index };
+      pendingPlayback.current = { id: item.id, time, play: shouldPlay };
+      setPlaylist((p) =>
+        p.map((i) =>
+          i.id === item.id
+            ? { ...i, fallbackUrl: url, fallbackAudioTrack: index, kind: res.hasVideo === false ? "audio" : i.kind }
+            : i,
+        ),
+      );
+      setFallbackIds((s) => new Set(s).add(item.id));
+      setAudioTrack(index);
+      transcodeTried.current.delete(item.id);
+      if (previousFallback && previousFallback !== url) mo.cleanup(previousFallback);
+      completed = true;
+      showOsd(`${t("audio_track")} ${index + 1}`);
+    } catch {
+      if (request === audioRequest.current) showOsd(t("osd_audio_fail"));
+    } finally {
+      if (request === audioRequest.current) {
+        setAudioSwitching(false);
+        if (!completed) setBuffering(false);
+      }
+    }
+  };
+
   /* ------------------------------ actions ------------------------------ */
   const actions: Full = {
     openFiles: () => pick("file", true),
@@ -506,6 +572,9 @@ export default function App() {
       } catch {
         showOsd(t("osd_shot_fail"));
       }
+    },
+    selectAudioTrack: (index) => {
+      void chooseAudioTrack(index);
     },
     toggleMute: () => {
       const nm = !muted;
@@ -620,6 +689,9 @@ export default function App() {
     canInstall: !!installEvt,
     isDesktop,
     keymap,
+    audioTracks,
+    audioTrack,
+    audioSwitching,
   });
 
   const openMainMenu = (rect: DOMRect) =>
@@ -639,7 +711,7 @@ export default function App() {
           changed = true;
           // Drop the stale temp-file fallback: it dies with the session and the
           // item is re-decoded on demand if it really needs the ffmpeg path.
-          next.push({ ...i, url: pathToFileUrl(i.path), source: "url", fallbackUrl: undefined });
+          next.push({ ...i, url: pathToFileUrl(i.path), source: "url", fallbackUrl: undefined, fallbackAudioTrack: undefined });
         } else if (i.source === "file" && !i.path && /^blob:/.test(i.url)) {
           changed = true; // dead session blob — cannot be reopened
         } else {
@@ -650,6 +722,49 @@ export default function App() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Reset per-file audio-track state whenever the playlist item changes.
+  useEffect(() => {
+    audioRequest.current += 1;
+    audioProbeFor.current = null;
+    selectedAudioTrackRef.current = null;
+    pendingPlayback.current = null;
+    setAudioTracks([]);
+    setAudioTrack(null);
+    setAudioSwitching(false);
+  }, [current?.id]);
+
+  // Desktop only: ffprobe can see audio streams that Chromium does not expose
+  // for MKV. Probe once per item; the Audio menu then offers every track.
+  useEffect(() => {
+    const mo = (window as any).moPlayer;
+    const item = currentRef.current;
+    if (!item || !mo?.probe) return;
+    const target = item.path || (/^file:/.test(item.url) ? item.url : null);
+    if (!target || audioProbeFor.current === item.id) return;
+    const id = item.id;
+    const request = ++audioRequest.current;
+    audioProbeFor.current = id;
+    let cancelled = false;
+    mo.probe(target)
+      .then((res: any) => {
+        if (cancelled || request !== audioRequest.current || currentRef.current?.id !== id) return;
+        const tracks: AudioTrack[] = Array.isArray(res?.audioTracks) ? res.audioTracks : [];
+        setAudioTracks(tracks);
+        const active = currentRef.current?.fallbackAudioTrack;
+        const selected = tracks.find((track) => track.index === active)
+          ?? tracks.find((track) => track.default)
+          ?? tracks[0];
+        setAudioTrack(selected?.index ?? null);
+      })
+      .catch(() => {
+        // A missing ffprobe or an unreadable file simply leaves the normal
+        // playback path untouched.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [current?.id, current?.path, current?.url]);
 
   // audio graph
   useEffect(() => {
@@ -982,6 +1097,14 @@ export default function App() {
     setDims({ w: v.videoWidth, h: v.videoHeight });
     v.playbackRate = speed;
     setPlaylist((p) => p.map((i) => (i.id === current.id ? { ...i, duration: d, width: v.videoWidth, height: v.videoHeight } : i)));
+    const pending = pendingPlayback.current;
+    if (pending && pending.id === current.id) {
+      if (pending.time > 0 && (!isFinite(d) || d === 0 || pending.time < d)) v.currentTime = pending.time;
+      pendingPlayback.current = null;
+      if (pending.play) v.play().catch(() => {});
+      else v.pause();
+      return;
+    }
     try {
       const saved = Number(localStorage.getItem(posKey(current.key)));
       if (saved > 5 && d && saved < d - 10) {
@@ -1007,12 +1130,26 @@ export default function App() {
       setBuffering(true);
       showOsd(t("osd_converting"));
       try {
-        const res = await mo.transcode(current.path || current.url);
+        const res = await mo.transcode(current.path || current.url, { audioTrack: audioTrack ?? undefined });
         if (res && res.ok && res.url) {
+          if (currentRef.current?.id !== id) {
+            mo.cleanup(res.url);
+            return;
+          }
+          const selected = selectedAudioTrackRef.current;
+          if (selected?.id === id && res.hasAudio && selected.index !== res.audioTrack) {
+            mo.cleanup(res.url);
+            return;
+          }
           setPlaylist((p) =>
             p.map((i) =>
               i.id === id
-                ? { ...i, fallbackUrl: res.url, kind: res.hasVideo === false ? "audio" : i.kind }
+                ? {
+                    ...i,
+                    fallbackUrl: res.url,
+                    fallbackAudioTrack: res.hasAudio ? (res.audioTrack ?? audioTrack ?? 0) : undefined,
+                    kind: res.hasVideo === false ? "audio" : i.kind,
+                  }
                 : i,
             ),
           );
@@ -1084,7 +1221,7 @@ export default function App() {
       subsEnabled={sub.enabled}
       panelOpen={panelOpen}
       fullscreen={fullscreen}
-      previewSrc={current?.kind === "video" ? current.url : undefined}
+      previewSrc={current?.kind === "video" ? current.fallbackUrl || current.url : undefined}
       abA={ab.a}
       abB={ab.b}
       actions={A}
@@ -1170,7 +1307,7 @@ export default function App() {
               <div className="absolute inset-0 flex items-center justify-center">
                 <div style={boxStyle}>
                   <video
-                    key={`${current.id}${usesFallback ? "-f" : ""}`}
+                    key={`${current.id}:${current.fallbackUrl || current.url}`}
                     ref={setVideo}
                     src={current.fallbackUrl || current.url}
                     autoPlay

@@ -3,18 +3,28 @@ import {
 } from "lucide-react";
 import type { Key } from "./i18n";
 import { formatKey } from "./keymap";
-import { ACCENTS, ASPECTS, EQ_PRESETS, SPEEDS, type Accent, type Aspect, type Lang, type MenuEntry, type PlayMode } from "./types";
+import { ACCENTS, ASPECTS, EQ_PRESETS, SPEEDS, type Accent, type Aspect, type AudioTrack, type Lang, type MenuEntry, type PlayMode } from "./types";
 
 export interface MenuState {
-  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; isDesktop: boolean; keymap: Record<string, string>;
+  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; isDesktop: boolean; keymap: Record<string, string>; audioTracks: AudioTrack[]; audioTrack: number | null; audioSwitching: boolean;
 }
 
 export interface Actions {
-  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
+  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; selectAudioTrack(index: number): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
 }
 
 type T = (k: Key) => string;
 export const aspectLabel = (t: T, a: Aspect) => a === "auto" ? t("asp_auto") : a === "stretch" ? t("asp_stretch") : a === "crop" ? t("asp_crop") : a;
+
+export function audioTrackLabel(t: T, track: AudioTrack, position: number) {
+  return [
+    t("audio_track_n").replace("{n}", String(position + 1)),
+    track.language ? track.language.toUpperCase() : "",
+    track.title || "",
+    track.codec ? track.codec.toUpperCase() : "",
+    track.layout || (track.channels ? `${track.channels}ch` : ""),
+  ].filter(Boolean).join(" · ");
+}
 
 export function buildSpeedMenu(s: MenuState, a: Actions): MenuEntry[] {
   return SPEEDS.map((v) => ({ type: "item", label: `${v.toFixed(2).replace(/0$/, "")}×`, checked: s.speed === v, onClick: () => a.setSpeed(v) }));
@@ -64,6 +74,20 @@ export function buildMenu(t: T, s: MenuState, a: Actions): MenuEntry[] {
         { type: "item", label: t("vol_up"), shortcut: k("volUp"), onClick: () => a.changeVolume(0.05) },
         { type: "item", label: t("vol_down"), shortcut: k("volDown"), onClick: () => a.changeVolume(-0.05) },
         sep,
+        ...(s.audioTracks.length > 1 ? [
+          {
+            type: "sub" as const,
+            label: t("audio_track"),
+            icon: Volume2,
+            items: s.audioTracks.map((track, position) => ({
+              type: "item" as const,
+              label: audioTrackLabel(t, track, position),
+              checked: s.audioTrack === track.index,
+              disabled: s.audioSwitching,
+              onClick: () => a.selectAudioTrack(track.index),
+            })),
+          },
+        ] : []),
         { type: "sub", label: t("equalizer"), icon: SlidersVertical, items: Object.keys(EQ_PRESETS).map((id) => ({ type: "item" as const, label: t(("eq_" + id) as Key), checked: s.eqPreset === id, onClick: () => a.setEqPreset(id) })) },
       ]
     },

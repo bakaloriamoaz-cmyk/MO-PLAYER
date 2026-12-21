@@ -16,6 +16,8 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
     minimize: () => calls.push(["minimize"]),
     restore: () => calls.push(["restore"]),
     show: () => calls.push(["show"]),
+    maximize: () => calls.push(["maximize"]),
+    isMaximized: () => false,
     focus: () => calls.push(["focus"]),
     isMinimized: () => true,
     isVisible: () => false,
@@ -89,7 +91,15 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
   assert.equal(typeof handlers["once:ready-to-show"], "function");
   mark = calls.length;
   handlers["once:ready-to-show"]();
-  assert.ok(calls.slice(mark).some((c) => c[0] === "show"));
+  const startupCalls = calls.slice(mark);
+  assert.ok(startupCalls.some((c) => c[0] === "show"));
+  assert.ok(startupCalls.some((c) => c[0] === "maximize"));
+  assert.ok(startupCalls.findIndex((c) => c[0] === "maximize") < startupCalls.findIndex((c) => c[0] === "show"));
+  const maximizeCalls = calls.filter((c) => c[0] === "maximize").length;
+  assert.equal(typeof handlers["wc-once:did-finish-load"], "function");
+  handlers["wc-once:did-finish-load"]();
+  assert.equal(calls.filter((c) => c[0] === "maximize").length, maximizeCalls);
+  assert.equal(typeof handlers["select-audio-file"], "function");
 
   // A crashed renderer must reload the page instead of staying blank.
   assert.equal(typeof handlers["wc-on:render-process-gone"], "function");
@@ -125,6 +135,17 @@ test("ffmpeg bridge: path conversion and graceful degradation", async () => {
   assert.equal(p.ok, false);
   const t = await ff.transcode("file:///C:/nope.rm");
   assert.equal(t.ok, false);
+  const parsed = ff._parseStreams([
+    { index: 0, codec_type: "video", codec_name: "h264" },
+    { index: 1, codec_type: "audio", codec_name: "aac", tags: { language: "eng" } },
+    { index: 2, codec_type: "audio", codec_name: "aac", tags: { language: "ara", title: "Arabic" }, disposition: { default: 1 } },
+  ]);
+  assert.equal(parsed.audioTracks.length, 2);
+  assert.deepEqual(parsed.audioTracks.map((track) => track.index), [0, 1]);
+  assert.equal(parsed.audioTracks[1].language, "ara");
+  assert.equal(parsed.audioTracks[1].default, true);
+  assert.deepEqual(ff._buildMapArgs(true, 1), ["-map", "0:v:0?", "-map", "0:a:1"]);
+  assert.deepEqual(ff._buildMapArgs(false, 0), ["-map", "0:v:0?", "-map", "0:a:0?"]);
 });
 
 test("file icons: every associated format ships its own icon", () => {
@@ -143,14 +164,31 @@ test("file icons: every associated format ships its own icon", () => {
     assert.ok(item.icon, `missing icon for ${exts.join(", ")}`);
     const file = path.join(__dirname, item.icon);
     assert.ok(fs.existsSync(file), `icon not found: ${item.icon}`);
-    const fd = fs.openSync(file, "r");
-    const head = Buffer.alloc(4);
-    fs.readSync(fd, head, 0, 4, 0);
-    fs.closeSync(fd);
-    // ICO header: reserved 0, type 1.
-    assert.equal(head.readUInt16LE(0), 0);
-    assert.equal(head.readUInt16LE(2), 1);
+    const ico = fs.readFileSync(file);
+    // ICO header: reserved 0, type 1, followed by all seven approved sizes.
+    assert.equal(ico.readUInt16LE(0), 0);
+    assert.equal(ico.readUInt16LE(2), 1);
+    const count = ico.readUInt16LE(4);
+    assert.equal(count, 7, `${item.icon} should contain seven sizes`);
+    const dimensions = [];
+    for (let i = 0; i < count; i++) {
+      const entry = 6 + i * 16;
+      const width = ico[entry] || 256;
+      const height = ico[entry + 1] || 256;
+      const bytes = ico.readUInt32LE(entry + 8);
+      const offset = ico.readUInt32LE(entry + 12);
+      assert.ok(offset + bytes <= ico.length, `${item.icon} entry ${i} is truncated`);
+      assert.ok(
+        ico.subarray(offset, offset + 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+        `${item.icon} entry ${i} should be a PNG image`,
+      );
+      assert.equal(ico.readUInt32BE(offset + 16), width, `${item.icon} width mismatch`);
+      assert.equal(ico.readUInt32BE(offset + 20), height, `${item.icon} height mismatch`);
+      dimensions.push(width);
+    }
+    assert.deepEqual(dimensions.sort((a, b) => a - b), [16, 24, 32, 48, 64, 128, 256]);
   }
+  assert.equal(seen.size, 48, "all 48 supported formats should have a file icon");
 });
 
 test("popup blocker: targets IDM popups only", () => {

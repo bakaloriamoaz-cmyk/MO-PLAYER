@@ -71,9 +71,25 @@ function createWindow(filesToOpen) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     if (!mainWindow.isVisible()) mainWindow.show();
   };
-  mainWindow.once("ready-to-show", reveal);
-  mainWindow.webContents.once("did-finish-load", reveal);
-  const revealTimer = setTimeout(reveal, 4000);
+  // Open directly in a maximized window. Do this only once for the initial
+  // paint; later restore/PiP actions respect the user's window choice.
+  let initialMaximizeDone = false;
+  let revealTimer;
+  const maximizeOnOpen = () => {
+    if (initialMaximizeDone) return;
+    initialMaximizeDone = true;
+    if (revealTimer) clearTimeout(revealTimer);
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+      mainWindow.setSkipTaskbar(false);
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isMaximized()) mainWindow.maximize();
+    } catch { /* window may be closing */ }
+    if (!mainWindow.isVisible()) mainWindow.show();
+  };
+  mainWindow.once("ready-to-show", maximizeOnOpen);
+  mainWindow.webContents.once("did-finish-load", maximizeOnOpen);
+  revealTimer = setTimeout(maximizeOnOpen, 4000);
   if (typeof revealTimer.unref === "function") revealTimer.unref();
 
   // A renderer/GPU crash leaves the window alive but blank while audio keeps
@@ -163,7 +179,8 @@ ipcMain.handle("list-media-folder", (event, target) => {
 // Legacy-format fallback: decode/remux with the bundled ffmpeg so containers
 // Chromium can't play (rm/rmvb, DivX AVI, FLV, WMV…) still work.
 ipcMain.handle("probe-file", (event, target) => ffmpeg.probe(target));
-ipcMain.handle("transcode-file", (event, target) => ffmpeg.transcode(target));
+ipcMain.handle("transcode-file", (event, target, options) => ffmpeg.transcode(target, options));
+ipcMain.handle("select-audio-file", (event, target, audioTrack) => ffmpeg.selectAudio(target, audioTrack));
 ipcMain.handle("cleanup-file", (event, target) => {
   ffmpeg.cleanup(target);
   return true;

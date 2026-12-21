@@ -11,3 +11,8 @@ desktop/resources/ffmpeg/*.exe
 desktop/resources/ffmpeg/ffmpeg
 desktop/resources/ffmpeg/ffprobe
 Executable/*.exe
+
+# Cover-design intermediates are generated from the approved source when needed.
+cover-design/png/
+cover-design/proposal.png
+cover-design/source.png

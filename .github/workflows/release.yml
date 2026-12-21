@@ -45,7 +45,6 @@ jobs:
 
       - name: Download ffmpeg / ffprobe (legacy-format fallback)
         shell: bash
-        continue-on-error: true
         run: |
           mkdir -p desktop/resources/ffmpeg
           cd desktop/resources/ffmpeg
@@ -66,7 +65,10 @@ jobs:
           [ -f ffmpeg-win32-x64 ] && mv -f ffmpeg-win32-x64 ffmpeg.exe
           [ -f ffprobe-win32-x64 ] && mv -f ffprobe-win32-x64 ffprobe.exe
           chmod +x ffmpeg.exe ffprobe.exe 2>/dev/null || true
-          ls -la
+          # Audio-track discovery and remuxing both require the two binaries.
+          test -s ffmpeg.exe
+          test -s ffprobe.exe
+          ls -lh ffmpeg.exe ffprobe.exe
 
       - name: Build Windows artifacts
         working-directory: desktop
@@ -81,6 +83,8 @@ jobs:
           TAG: ${{ github.event.inputs.tag || steps.ver.outputs.tag }}
           NOTES: ${{ github.event.inputs.notes || 'إصلاحات وتحسينات.' }}
         run: |
-          gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "MO-PLAYER $TAG 🐺🇵🇸" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
           gh release upload "$TAG" desktop/release/*.exe --clobber
           gh release view "$TAG"
