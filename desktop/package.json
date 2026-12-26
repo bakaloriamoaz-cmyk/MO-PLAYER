@@ -1,7 +1,7 @@
 {
   "name": "mo-player-desktop",
   "productName": "MO-PLAYER",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "MO-PLAYER — Media player",
   "main": "main.cjs",
   "scripts": {
@@ -33,6 +33,14 @@
         "from": "resources/ffmpeg",
         "to": "ffmpeg",
         "filter": ["**/*"]
+      },
+      {
+        "from": "resources/icon.ico",
+        "to": "mo-player-icon.ico"
+      },
+      {
+        "from": "resources/palestine-icon.png",
+        "to": "palestine-icon.png"
       }
     ],
     "fileAssociations": [

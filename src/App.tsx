@@ -786,6 +786,13 @@ export default function App() {
     mo.setStartMaximized(startMaximized).catch(() => {});
   }, [isDesktop, startMaximized]);
 
+  // The static app/installer icon stays original; the window icon follows the
+  // user's Palestine theme choice in the desktop app.
+  useEffect(() => {
+    const mo = (window as any).moPlayer;
+    if (typeof mo?.setThemeIcon === "function") mo.setThemeIcon(accent === "palestine");
+  }, [accent]);
+
   // audio graph
   useEffect(() => {
     if (!videoEl || !graphOk) {

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useT } from "../i18n";
 import { cn } from "../utils/cn";
 import logoUrl from "../assets/logo.png";
-import palestineLogoUrl from "../assets/palestine-app-icon.webp";
+import palestineLogoUrl from "../../desktop/resources/palestine-icon.png";
 
 export function Logo({ size = 28, className, palestine = false }: { size?: number; className?: string; palestine?: boolean }) {
   return (

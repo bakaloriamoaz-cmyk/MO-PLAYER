@@ -4,6 +4,12 @@
 
 ---
 
+## [v1.8.1] — 2026-12-11
+
+- استعادة أيقونة البرنامج الأصلية للملف التنفيذي والمثبّت والاختصار وPWA؛ تتبدّل أيقونة نافذة Electron وشريط المهام فقط حسب الثيمة، وتعود للأصلية عند إيقاف ثيمة فلسطين.
+- إزالة رمز العلم من اسم الثيمة لتجنّب ظهوره كحروف **PS**.
+- إزالة غلاف MP3 المنفصل؛ شاشة الصوت تعرض شعار الثيمة لكل الصيغ الصوتية عند تفعيلها.
+
 ## [v1.8.0] — 2026-12-11
 
 - النقر على مؤقّت التشغيل يبدّل بين الوقت المنقضي والمتبقي، ويحدّث المؤقّتين في شريط التحكم وشريط الحالة معًا.
@@ -165,6 +171,7 @@
 
 ---
 
+[v1.8.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.8.1
 [v1.8.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.8.0
 [v1.7.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.7.0
 [v1.6.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.6.1

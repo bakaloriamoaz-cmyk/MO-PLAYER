@@ -4,7 +4,7 @@
 //   npm install
 //   npm start            # run from source (needs ../dist)
 //   npm run dist         # build installer + portable into desktop/release
-const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, shell, ipcMain, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL, fileURLToPath } = require("url");
@@ -13,6 +13,24 @@ const popups = require("./popup-block.cjs");
 
 let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
+
+function resolveWindowIconPath(palestineTheme) {
+  const filename = palestineTheme ? "palestine-icon.png" : "mo-player-icon.ico";
+  if (app.isPackaged) return path.join(process.resourcesPath, filename);
+  return path.join(__dirname, "resources", palestineTheme ? "palestine-icon.png" : "icon.ico");
+}
+
+function setThemeWindowIcon(palestineTheme) {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  try {
+    const icon = nativeImage.createFromPath(resolveWindowIconPath(palestineTheme));
+    if (icon.isEmpty()) return false;
+    mainWindow.setIcon(icon);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Keep in sync with src/utils.ts VIDEO_EXT / AUDIO_EXT / RARE_EXT.
 const MEDIA_EXT = new Set([
@@ -80,7 +98,7 @@ function createWindow(filesToOpen) {
   mainWindow = new BrowserWindow({
     width: 1180, height: 720, minWidth: 560, minHeight: 360,
     title: "MO-PLAYER", backgroundColor: "#05070a", show: false,
-    icon: path.join(__dirname, "resources", "icon.ico"),
+    icon: resolveWindowIconPath(false),
     titleBarStyle: "hidden",
     titleBarOverlay: { color: "#0d0f14", symbolColor: "#00d2ff", height: 40 },
     webPreferences: {
@@ -211,6 +229,12 @@ ipcMain.handle("list-media-folder", (event, target) => {
 // Persist the preferred startup size so the main process can honor it before
 // the renderer has finished loading.
 ipcMain.handle("set-start-maximized", (_event, value) => writeStartMaximized(value));
+
+// Keep the OS window/taskbar icon in sync with the selected theme. The .exe,
+// installer and Start-menu shortcut keep the original MO-PLAYER icon.
+ipcMain.on("set-theme-icon", (_event, palestineTheme) => {
+  setThemeWindowIcon(palestineTheme === true);
+});
 
 // Legacy-format fallback: decode/remux with the bundled ffmpeg so containers
 // Chromium can't play (rm/rmvb, DivX AVI, FLV, WMV…) still work.

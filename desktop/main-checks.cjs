@@ -10,6 +10,7 @@ const Module = require("node:module");
 test("desktop shell: startup sizing, always-on-top, restore and folder listing", async () => {
   const calls = [];
   const handlers = {};
+  const windowOptions = [];
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mop-user-data-"));
   const win = {
     setAlwaysOnTop: (...a) => calls.push(["setAlwaysOnTop", ...a]),
@@ -17,6 +18,7 @@ test("desktop shell: startup sizing, always-on-top, restore and folder listing",
     minimize: () => calls.push(["minimize"]),
     restore: () => calls.push(["restore"]),
     show: () => calls.push(["show"]),
+    setIcon: (icon) => calls.push(["setIcon", icon.path]),
     maximize: () => calls.push(["maximize"]),
     isMaximized: () => false,
     focus: () => calls.push(["focus"]),
@@ -47,8 +49,12 @@ test("desktop shell: startup sizing, always-on-top, restore and folder listing",
       whenReady: () => Promise.resolve(),
       quit: () => {},
     },
-    BrowserWindow: function () {
+    BrowserWindow: function (options) {
+      windowOptions.push(options);
       return win;
+    },
+    nativeImage: {
+      createFromPath: (iconPath) => ({ path: iconPath, isEmpty: () => false }),
     },
     Menu: { setApplicationMenu: () => {} },
     shell: { openExternal: () => {} },
@@ -74,6 +80,7 @@ test("desktop shell: startup sizing, always-on-top, restore and folder listing",
     Module._load = originalLoad;
   }
   await new Promise((r) => setTimeout(r, 10));
+  assert.equal(windowOptions[0].icon, path.join(__dirname, "resources", "icon.ico"));
 
   // منع الإشعارات: hold the player above popups while playing.
   assert.equal(typeof handlers["set-always-on-top"], "function");
@@ -119,6 +126,15 @@ test("desktop shell: startup sizing, always-on-top, restore and folder listing",
   assert.ok(calls.slice(mark).some((c) => c[0] === "show"));
   assert.ok(!calls.slice(mark).some((c) => c[0] === "maximize"));
   assert.equal(typeof handlers["select-audio-file"], "function");
+
+  // The window/taskbar icon follows the theme while the app shortcut stays original.
+  assert.equal(typeof handlers["set-theme-icon"], "function");
+  mark = calls.length;
+  handlers["set-theme-icon"](null, true);
+  assert.deepEqual(calls.slice(mark), [["setIcon", path.join(__dirname, "resources", "palestine-icon.png")]]);
+  mark = calls.length;
+  handlers["set-theme-icon"](null, false);
+  assert.deepEqual(calls.slice(mark), [["setIcon", path.join(__dirname, "resources", "icon.ico")]]);
 
   // A crashed renderer must reload the page instead of staying blank.
   assert.equal(typeof handlers["wc-on:render-process-gone"], "function");
@@ -224,6 +240,9 @@ test("Windows setup: keep in-place upgrades and add a Start-menu uninstaller", (
   assert.equal(appIcon.readUInt16LE(0), 0);
   assert.equal(appIcon.readUInt16LE(2), 1);
   assert.equal(appIcon.readUInt16LE(4), 7, "app icon should contain seven resolutions");
+  assert.ok(fs.existsSync(path.join(__dirname, "resources", "palestine-icon.png")));
+  assert.ok(pkg.build.extraResources.some((r) => r.from === "resources/icon.ico" && r.to === "mo-player-icon.ico"));
+  assert.ok(pkg.build.extraResources.some((r) => r.from === "resources/palestine-icon.png" && r.to === "palestine-icon.png"));
   assert.ok(fs.existsSync(path.join(__dirname, "resources", nsis.include)));
   const script = fs.readFileSync(path.join(__dirname, "resources", nsis.include), "utf8");
   assert.match(script, /!macro customInstall/);
