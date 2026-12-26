@@ -71,6 +71,7 @@ const ar = {
 
   fullscreen: "ملء الشاشة",
   exit_fullscreen: "إنهاء ملء الشاشة",
+  start_maximized: "افتح النافذة مكبّرة عند التشغيل",
   toggle_panel: "لوحة القائمة والإعدادات",
   pip: "نافذة عائمة (صورة داخل صورة)",
   status_bar: "شريط الحالة",
@@ -125,6 +126,8 @@ const ar = {
   st_stopped: "متوقف",
   st_buffering: "جارٍ التحميل…",
   st_ready: "جاهز",
+  time_show_remaining: "اضغط لعرض الوقت المتبقي",
+  time_show_elapsed: "اضغط لعرض الوقت المنقضي",
 
   idle_open: "افتح ملفاً",
   idle_drop: "أو اسحب الملفات والمجلدات وأفلتها هنا",
@@ -190,6 +193,8 @@ const ar = {
   osd_converting: "تحويل الصيغة لدعم التشغيل…",
   osd_audio_switch: "جارٍ تبديل مسار الصوت…",
   osd_audio_fail: "تعذّر تبديل مسار الصوت",
+  osd_start_maximized: "ستفتح النافذة مكبّرة عند التشغيل القادم",
+  osd_start_normal: "ستفتح النافذة بحجمها العادي عند التشغيل القادم",
   osd_mode: "وضع التشغيل",
 
   err_play: "تعذّر تشغيل هذا الملف",
@@ -270,6 +275,7 @@ const en: Record<Key, string> = {
 
   fullscreen: "Fullscreen",
   exit_fullscreen: "Exit fullscreen",
+  start_maximized: "Open maximized on launch",
   toggle_panel: "Side panel",
   pip: "Floating window (PiP)",
   status_bar: "Status bar",
@@ -324,6 +330,8 @@ const en: Record<Key, string> = {
   st_stopped: "Stopped",
   st_buffering: "Buffering…",
   st_ready: "Ready",
+  time_show_remaining: "Click to show remaining time",
+  time_show_elapsed: "Click to show elapsed time",
 
   idle_open: "Open a file",
   idle_drop: "or drag & drop files and folders here",
@@ -389,6 +397,8 @@ const en: Record<Key, string> = {
   osd_converting: "Converting format for playback…",
   osd_audio_switch: "Switching audio track…",
   osd_audio_fail: "Could not switch audio track",
+  osd_start_maximized: "The window will open maximized next time",
+  osd_start_normal: "The window will open at normal size next time",
   osd_mode: "Play order",
 
   err_play: "This file could not be played",

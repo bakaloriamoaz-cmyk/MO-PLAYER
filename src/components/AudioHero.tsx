@@ -1,24 +1,35 @@
 import { Music } from "lucide-react";
 import { useT } from "../i18n";
+import palestineMp3Cover from "../assets/palestine-mp3-cover.webp";
 import { Logo } from "./ui";
 
 interface Props {
   name: string;
   playing: boolean;
   size?: number;
+  palestineTheme?: boolean;
 }
 
 /**
  * Audio playback has no picture, so show a clear "now playing" visual:
  * logo, track name and a lightweight CSS equalizer that runs only while playing.
  */
-export function AudioHero({ name, playing, size = 120 }: Props) {
+export function AudioHero({ name, playing, size = 120, palestineTheme = false }: Props) {
   const { t } = useT();
+  const usePalestineMp3Cover = palestineTheme && /\.mp3$/i.test(name);
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[#05070a] px-6 text-center">
       <div className="anim-float relative">
         <div className="absolute inset-0 -z-10 scale-150 rounded-full bg-accent/25 blur-3xl" />
-        <Logo size={size} className="border-2 border-accent/40 shadow-2xl" />
+        {usePalestineMp3Cover ? (
+          <img
+            src={palestineMp3Cover}
+            alt="MO-PLAYER MP3 Palestine cover"
+            className="h-[min(48vh,360px)] w-auto max-w-[70vw] rounded-xl border border-white/15 object-contain shadow-2xl"
+          />
+        ) : (
+          <Logo size={size} palestine={palestineTheme} className="border-2 border-accent/40 shadow-2xl" />
+        )}
       </div>
 
       <div className="min-w-0">

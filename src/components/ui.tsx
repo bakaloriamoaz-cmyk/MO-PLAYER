@@ -3,14 +3,15 @@ import type { CSSProperties, ReactNode } from "react";
 import { useT } from "../i18n";
 import { cn } from "../utils/cn";
 import logoUrl from "../assets/logo.png";
+import palestineLogoUrl from "../assets/palestine-app-icon.webp";
 
-export function Logo({ size = 28, className }: { size?: number; className?: string }) {
+export function Logo({ size = 28, className, palestine = false }: { size?: number; className?: string; palestine?: boolean }) {
   return (
-    <div 
-      className={cn("overflow-hidden rounded-full border border-accent/30 shadow-lg shadow-accent/20", className)} 
+    <div
+      className={cn("overflow-hidden rounded-full border border-accent/30 shadow-lg shadow-accent/20", className)}
       style={{ width: size, height: size }}
     >
-      <img src={logoUrl} alt="MO-PLAYER" className="h-full w-full object-cover" />
+      <img src={palestine ? palestineLogoUrl : logoUrl} alt="MO-PLAYER" className="h-full w-full object-cover" />
     </div>
   );
 }

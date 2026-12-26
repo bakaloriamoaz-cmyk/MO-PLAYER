@@ -6,11 +6,11 @@ import { formatKey } from "./keymap";
 import { ACCENTS, ASPECTS, EQ_PRESETS, SPEEDS, type Accent, type Aspect, type AudioTrack, type Lang, type MenuEntry, type PlayMode } from "./types";
 
 export interface MenuState {
-  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; isDesktop: boolean; keymap: Record<string, string>; audioTracks: AudioTrack[]; audioTrack: number | null; audioSwitching: boolean;
+  playing: boolean; hasMedia: boolean; speed: number; playMode: PlayMode; aspect: Aspect; flip: boolean; muted: boolean; subsEnabled: boolean; hasSub: boolean; panelOpen: boolean; showStatus: boolean; startMaximized: boolean; accent: Accent; lang: Lang; eqPreset: string; fullscreen: boolean; canInstall: boolean; isDesktop: boolean; keymap: Record<string, string>; audioTracks: AudioTrack[]; audioTrack: number | null; audioSwitching: boolean;
 }
 
 export interface Actions {
-  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; selectAudioTrack(index: number): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
+  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; toggleStartMaximized(): void; togglePip(): void; selectAudioTrack(index: number): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
 }
 
 type T = (k: Key) => string;
@@ -104,6 +104,9 @@ export function buildMenu(t: T, s: MenuState, a: Actions): MenuEntry[] {
     { type: "sub", label: t("m_view"), icon: PanelRight, items: [
         { type: "item", label: s.fullscreen ? t("exit_fullscreen") : t("fullscreen"), shortcut: k("full"), icon: s.fullscreen ? Minimize : Maximize, onClick: a.toggleFullscreen },
         { type: "item", label: t("pip"), shortcut: k("pip"), icon: PictureInPicture2, disabled: off, onClick: a.togglePip },
+        ...(s.isDesktop ? [
+          { type: "item" as const, label: t("start_maximized"), checked: s.startMaximized, onClick: a.toggleStartMaximized },
+        ] : []),
         sep,
         { type: "item", label: t("toggle_panel"), shortcut: k("panel"), icon: PanelRight, checked: s.panelOpen, onClick: a.togglePanel },
         { type: "item", label: t("status_bar"), checked: s.showStatus, onClick: a.toggleStatus },

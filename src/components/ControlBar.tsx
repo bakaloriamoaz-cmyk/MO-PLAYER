@@ -30,6 +30,8 @@ interface Props {
   muted: boolean;
   volume: number;
   speed: number;
+  showRemainingTime: boolean;
+  toggleTimeMode: () => void;
   hasSub: boolean;
   subsEnabled: boolean;
   panelOpen: boolean;
@@ -69,7 +71,7 @@ export function ControlBar(p: Props) {
           onClick={a.togglePlay}
           title={p.playing ? t("pause") : t("play")}
           aria-label={p.playing ? t("pause") : t("play")}
-          className="mx-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 transition hover:brightness-110 active:scale-90"
+          className="palestine-play mx-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 transition hover:brightness-110 active:scale-90"
         >
           {p.playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" className="translate-x-px" />}
         </button>
@@ -93,7 +95,12 @@ export function ControlBar(p: Props) {
         </div>
 
         <div className="ms-3 hidden min-[520px]:block">
-          <TimeDisplay video={p.video} duration={p.duration} />
+          <TimeDisplay
+            video={p.video}
+            duration={p.duration}
+            showRemaining={p.showRemainingTime}
+            onToggle={p.toggleTimeMode}
+          />
         </div>
 
         <div className="flex-1" />

@@ -4,6 +4,13 @@
 
 ---
 
+## [v1.8.0] — 2026-12-11
+
+- النقر على مؤقّت التشغيل يبدّل بين الوقت المنقضي والمتبقي، ويحدّث المؤقّتين في شريط التحكم وشريط الحالة معًا.
+- خيار **فتح النافذة مكبّرة عند التشغيل** من قائمة العرض، ويمكن إيقافه للبدء بحجم نافذة عادي.
+- مُثبّت NSIS يحدّث النسخة الموجودة عند تشغيل Setup الجديد بنفس `appId`، مع اختصار **Uninstall MO-PLAYER** في قائمة ابدأ.
+- ثيم فلسطين يلوّن اسم **MO-PLAYER** بألوان العلم، ويستخدم العلم على زر فتح الملف وشريط التقدم، مع شريط **الحرية لفلسطين · FREE PALESTINE**. غلاف MP3 الجديد يظهر بهذا الثيم فقط.
+
 ## [v1.7.0] — 2026-12-11
 
 ### إضافة: اختيار مسار الصوت للفيديوهات متعددة المسارات
@@ -158,6 +165,7 @@
 
 ---
 
+[v1.8.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.8.0
 [v1.7.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.7.0
 [v1.6.1]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.6.1
 [v1.6.0]: https://github.com/bakaloriamoaz-cmyk/MO-PLAYER/releases/tag/v1.6.0

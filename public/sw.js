@@ -1,6 +1,6 @@
 // MO-PLAYER — minimal offline cache (network first, cache fallback).
 // Bump the version whenever the app shell changes so offline users get the new build.
-const CACHE = "mo-player-v1.7.0";
+const CACHE = "mo-player-v1.8.0";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

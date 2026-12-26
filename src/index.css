@@ -16,11 +16,64 @@
 [data-accent="pink"] { --accent: #ff5c93; }
 [data-accent="purple"] { --accent: #a384ff; }
 [data-accent="green"] { --accent: #2ecc71; }
-/* Palestine: the flag's red and green share one diagonal gradient on primary
-   surfaces (buttons, progress, play/pause), while text stays flag-red. */
+/* Palestine theme: carry the flag across the main action and seekbar, while
+   darkening the button face enough to keep its label legible. */
 [data-accent="palestine"] { --accent: #e8362f; --accent-2: #009736; }
 [data-accent="palestine"] .bg-accent {
-  background-image: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  background-image: linear-gradient(135deg, #00ad55 0%, #008a43 100%);
+}
+[data-accent="palestine"] .seekbar-track {
+  background: linear-gradient(90deg,
+    rgba(227, 27, 35, 0.32) 0%, rgba(227, 27, 35, 0.32) 33%,
+    rgba(247, 247, 244, 0.3) 33%, rgba(247, 247, 244, 0.3) 66%,
+    rgba(0, 132, 61, 0.34) 66%, rgba(0, 132, 61, 0.34) 100%);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.48);
+}
+[data-accent="palestine"] .seekbar-buffer {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+[data-accent="palestine"] .seekbar-fill {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, #e31b23 0%, #f7f7f4 50%, #00843d 100%);
+  box-shadow: 0 0 8px rgba(227, 27, 35, 0.2), 0 0 9px rgba(0, 143, 69, 0.25);
+}
+[data-accent="palestine"] .palestine-cta {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background-color: #111417;
+  background-image: none;
+  box-shadow: 0 0 15px rgba(227, 27, 35, 0.34), 0 6px 19px rgba(0, 143, 69, 0.38);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+}
+[data-accent="palestine"] .palestine-secondary {
+  border-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(9, 11, 14, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[data-accent="palestine"] .palestine-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.38);
+  background-color: rgba(27, 30, 34, 0.88);
+}
+[data-accent="palestine"] .palestine-play {
+  border: 2px solid transparent;
+  background: linear-gradient(#101214, #101214) padding-box,
+    conic-gradient(from 135deg, #e31b23 0deg 112deg, #f4f4ef 112deg 228deg, #00843d 228deg 360deg) border-box;
+  box-shadow: 0 0 12px rgba(227, 27, 35, 0.32), 0 4px 18px rgba(0, 143, 69, 0.38);
+}
+[data-accent="palestine"] .palestine-cta:focus-visible,
+[data-accent="palestine"] .palestine-secondary:focus-visible,
+[data-accent="palestine"] .palestine-play:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+.brand-gradient {
+  background-image: linear-gradient(90deg, #ed1c24 0%, #ed1c24 27%, #f7f7f4 47%, #f7f7f4 57%, #00843d 78%, #00843d 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 html, body, #root {

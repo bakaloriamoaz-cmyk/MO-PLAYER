@@ -1,7 +1,7 @@
 {
   "name": "mo-player-desktop",
   "productName": "MO-PLAYER",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "MO-PLAYER — Media player",
   "main": "main.cjs",
   "scripts": {
@@ -335,9 +335,14 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
+      "menuCategory": "MO-PLAYER",
       "shortcutName": "MO-PLAYER",
+      "uninstallDisplayName": "MO-PLAYER",
+      "uninstallerIcon": "icon.ico",
+      "include": "installer.nsh",
       "artifactName": "MO-PLAYER-Setup-${version}.exe"
     }
   }

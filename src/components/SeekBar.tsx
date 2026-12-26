@@ -118,8 +118,8 @@ export function SeekBar({ video, duration, disabled, previewSrc, abA, abB }: Pro
       }}
     >
       {/* track */}
-      <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-visible rounded-full bg-white/[0.14] transition-all group-hover:h-1.5">
-        <div className="absolute inset-y-0 left-0 rounded-full bg-white/20" style={{ width: `${bufFrac * 100}%` }} />
+      <div className="seekbar-track absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-visible rounded-full bg-white/[0.14] transition-all group-hover:h-1.5">
+        <div className="seekbar-buffer absolute inset-y-0 left-0 rounded-full bg-white/20" style={{ width: `${bufFrac * 100}%` }} />
         {abA != null && duration > 0 && (
           <div
             className="absolute inset-y-0 bg-amber-400/35"
@@ -129,7 +129,7 @@ export function SeekBar({ video, duration, disabled, previewSrc, abA, abB }: Pro
             }}
           />
         )}
-        <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${frac * 100}%` }} />
+        <div className="seekbar-fill absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${frac * 100}%` }} />
         {[abA, abB].map(
           (m, i) =>
             m != null &&

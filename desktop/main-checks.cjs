@@ -7,9 +7,10 @@ const os = require("node:os");
 const path = require("node:path");
 const Module = require("node:module");
 
-test("desktop shell: always-on-top, restore and folder listing", async () => {
+test("desktop shell: startup sizing, always-on-top, restore and folder listing", async () => {
   const calls = [];
   const handlers = {};
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mop-user-data-"));
   const win = {
     setAlwaysOnTop: (...a) => calls.push(["setAlwaysOnTop", ...a]),
     setSkipTaskbar: (...a) => calls.push(["setSkipTaskbar", ...a]),
@@ -39,6 +40,10 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
       setAppUserModelId: () => {},
       requestSingleInstanceLock: () => true,
       on: () => {},
+      getPath: (key) => {
+        assert.equal(key, "userData");
+        return userDataDir;
+      },
       whenReady: () => Promise.resolve(),
       quit: () => {},
     },
@@ -62,8 +67,9 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
     if (request === "electron") return electron;
     return originalLoad.call(this, request, ...rest);
   };
+  let main;
   try {
-    require("./main.cjs");
+    main = require("./main.cjs");
   } finally {
     Module._load = originalLoad;
   }
@@ -99,6 +105,19 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
   assert.equal(typeof handlers["wc-once:did-finish-load"], "function");
   handlers["wc-once:did-finish-load"]();
   assert.equal(calls.filter((c) => c[0] === "maximize").length, maximizeCalls);
+  assert.equal(main._readStartMaximized(), true);
+  assert.equal(typeof handlers["set-start-maximized"], "function");
+  assert.equal(await handlers["set-start-maximized"](null, false), true);
+  assert.equal(main._readStartMaximized(), false);
+  assert.equal(await handlers["set-start-maximized"](null, "false"), false);
+  assert.equal(main._readStartMaximized(), false);
+
+  // The saved normal-size preference is respected on the following window.
+  mark = calls.length;
+  main._createWindow([]);
+  handlers["once:ready-to-show"]();
+  assert.ok(calls.slice(mark).some((c) => c[0] === "show"));
+  assert.ok(!calls.slice(mark).some((c) => c[0] === "maximize"));
   assert.equal(typeof handlers["select-audio-file"], "function");
 
   // A crashed renderer must reload the page instead of staying blank.
@@ -121,6 +140,7 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
   assert.ok(urls.some((u) => u.endsWith("episode%202.mp4")));
   assert.ok(urls.some((u) => u.endsWith("episode%2010.mkv")));
   fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(userDataDir, { recursive: true, force: true });
 });
 
 test("ffmpeg bridge: path conversion and graceful degradation", async () => {
@@ -189,6 +209,28 @@ test("file icons: every associated format ships its own icon", () => {
     assert.deepEqual(dimensions.sort((a, b) => a - b), [16, 24, 32, 48, 64, 128, 256]);
   }
   assert.equal(seen.size, 48, "all 48 supported formats should have a file icon");
+});
+
+test("Windows setup: keep in-place upgrades and add a Start-menu uninstaller", () => {
+  const pkg = require("./package.json");
+  const nsis = pkg.build.nsis;
+  assert.equal(pkg.build.appId, "app.moplayer", "keep the appId stable for upgrades");
+  assert.equal(nsis.allowToChangeInstallationDirectory, false);
+  assert.equal(nsis.createStartMenuShortcut, true);
+  assert.equal(nsis.menuCategory, "MO-PLAYER");
+  const appIconPath = path.join(__dirname, pkg.build.win.icon);
+  assert.ok(fs.existsSync(appIconPath), `missing app icon: ${pkg.build.win.icon}`);
+  const appIcon = fs.readFileSync(appIconPath);
+  assert.equal(appIcon.readUInt16LE(0), 0);
+  assert.equal(appIcon.readUInt16LE(2), 1);
+  assert.equal(appIcon.readUInt16LE(4), 7, "app icon should contain seven resolutions");
+  assert.ok(fs.existsSync(path.join(__dirname, "resources", nsis.include)));
+  const script = fs.readFileSync(path.join(__dirname, "resources", nsis.include), "utf8");
+  assert.match(script, /!macro customInstall/);
+  assert.match(script, /Uninstall MO-PLAYER\.lnk/);
+  assert.match(script, /\$INSTDIR\\\$\{UNINSTALL_FILENAME\}/);
+  assert.match(script, /!macro customUnInstall/);
+  assert.match(script, /Delete .*Uninstall MO-PLAYER\.lnk/);
 });
 
 test("popup blocker: targets IDM popups only", () => {

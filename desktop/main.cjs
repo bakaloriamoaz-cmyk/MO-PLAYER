@@ -44,7 +44,39 @@ function pageUrl(files) {
   return base + "?" + q;
 }
 
+const WINDOW_SETTINGS_FILE = "mo-player-window.json";
+function windowSettingsPath() {
+  return path.join(app.getPath("userData"), WINDOW_SETTINGS_FILE);
+}
+function readStartMaximized() {
+  try {
+    const value = JSON.parse(fs.readFileSync(windowSettingsPath(), "utf8")).startMaximized;
+    return typeof value === "boolean" ? value : true;
+  } catch {
+    // Existing installs default to the current maximized-on-start behavior.
+    return true;
+  }
+}
+function writeStartMaximized(value) {
+  if (typeof value !== "boolean") return false;
+  try {
+    const target = windowSettingsPath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    let settings = {};
+    try {
+      settings = JSON.parse(fs.readFileSync(target, "utf8"));
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) settings = {};
+    } catch { /* first save or a corrupt preferences file */ }
+    settings.startMaximized = value;
+    fs.writeFileSync(target, `${JSON.stringify(settings, null, 2)}\n`, "utf8");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function createWindow(filesToOpen) {
+  const startMaximizedOnLaunch = readStartMaximized();
   mainWindow = new BrowserWindow({
     width: 1180, height: 720, minWidth: 560, minHeight: 360,
     title: "MO-PLAYER", backgroundColor: "#05070a", show: false,
@@ -71,25 +103,25 @@ function createWindow(filesToOpen) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     if (!mainWindow.isVisible()) mainWindow.show();
   };
-  // Open directly in a maximized window. Do this only once for the initial
-  // paint; later restore/PiP actions respect the user's window choice.
-  let initialMaximizeDone = false;
+  // Apply the saved startup size only on the first reveal. Later restore/PiP
+  // actions respect the user's current window choice.
+  let initialRevealDone = false;
   let revealTimer;
-  const maximizeOnOpen = () => {
-    if (initialMaximizeDone) return;
-    initialMaximizeDone = true;
+  const revealOnOpen = () => {
+    if (initialRevealDone) return;
+    initialRevealDone = true;
     if (revealTimer) clearTimeout(revealTimer);
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    try {
-      mainWindow.setSkipTaskbar(false);
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      if (!mainWindow.isMaximized()) mainWindow.maximize();
-    } catch { /* window may be closing */ }
-    if (!mainWindow.isVisible()) mainWindow.show();
+    if (startMaximizedOnLaunch) {
+      try {
+        if (!mainWindow.isMaximized()) mainWindow.maximize();
+      } catch { /* window may be closing */ }
+    }
+    reveal();
   };
-  mainWindow.once("ready-to-show", maximizeOnOpen);
-  mainWindow.webContents.once("did-finish-load", maximizeOnOpen);
-  revealTimer = setTimeout(maximizeOnOpen, 4000);
+  mainWindow.once("ready-to-show", revealOnOpen);
+  mainWindow.webContents.once("did-finish-load", revealOnOpen);
+  revealTimer = setTimeout(revealOnOpen, 4000);
   if (typeof revealTimer.unref === "function") revealTimer.unref();
 
   // A renderer/GPU crash leaves the window alive but blank while audio keeps
@@ -176,6 +208,10 @@ ipcMain.handle("list-media-folder", (event, target) => {
   }
 });
 
+// Persist the preferred startup size so the main process can honor it before
+// the renderer has finished loading.
+ipcMain.handle("set-start-maximized", (_event, value) => writeStartMaximized(value));
+
 // Legacy-format fallback: decode/remux with the bundled ffmpeg so containers
 // Chromium can't play (rm/rmvb, DivX AVI, FLV, WMV…) still work.
 ipcMain.handle("probe-file", (event, target) => ffmpeg.probe(target));
@@ -221,3 +257,9 @@ app.on("activate", () => {
 });
 
 app.on("window-all-closed", () => app.quit());
+
+// Exported only to keep startup preference behavior testable without Electron.
+module.exports = {
+  _readStartMaximized: readStartMaximized,
+  _createWindow: createWindow,
+};

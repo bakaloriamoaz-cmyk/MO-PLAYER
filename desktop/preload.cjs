@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("moPlayer", {
   restore: () => ipcRenderer.send("restore"),
   listFolder: (dir) => ipcRenderer.invoke("list-media-folder", dir),
   setAlwaysOnTop: (val) => ipcRenderer.send("set-always-on-top", val),
+  setStartMaximized: (val) => ipcRenderer.invoke("set-start-maximized", val),
   // Legacy-format fallback (bundled ffmpeg): probe / decode / cleanup.
   probe: (target) => ipcRenderer.invoke("probe-file", target),
   transcode: (target, options) => ipcRenderer.invoke("transcode-file", target, options),

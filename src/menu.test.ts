@@ -39,6 +39,7 @@ function state(audioTracks = tracks): MenuState {
     hasSub: false,
     panelOpen: false,
     showStatus: true,
+    startMaximized: true,
     accent: "blue",
     lang: "en",
     eqPreset: "flat",
@@ -89,6 +90,26 @@ describe("multi-audio menu", () => {
 
     options[0].onClick();
     expect(selected).toEqual([0]);
+  });
+
+  it("exposes the startup window-size preference only in the desktop app", () => {
+    const desktopMenu = buildMenu((key: Key) => dictionaries.en[key], state(), actions([]));
+    const desktopView = findSub(desktopMenu, dictionaries.en.m_view);
+    const startup = desktopView?.items.find(
+      (entry): entry is Extract<MenuEntry, { type: "item" }> =>
+        entry.type === "item" && entry.label === dictionaries.en.start_maximized,
+    );
+    expect(startup?.checked).toBe(true);
+
+    const browserMenu = buildMenu(
+      (key: Key) => dictionaries.en[key],
+      { ...state(), isDesktop: false },
+      actions([]),
+    );
+    const browserView = findSub(browserMenu, dictionaries.en.m_view);
+    expect(
+      browserView?.items.some((entry) => entry.type !== "sep" && entry.label === dictionaries.en.start_maximized),
+    ).toBe(false);
   });
 
   it("hides the chooser when there is only one audio stream", () => {

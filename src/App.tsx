@@ -92,6 +92,11 @@ export default function App() {
   const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential", (v) => v === "sequential" || v === "all" || v === "one" || v === "shuffle");
   const [panelOpen, setPanelOpen] = usePersistentState<boolean>("panel", false);
   const [showStatus, setShowStatus] = usePersistentState<boolean>("status", true);
+  const [startMaximized, setStartMaximized] = usePersistentState<boolean>(
+    "startMaximized",
+    true,
+    (v) => typeof v === "boolean",
+  );
   const [vfx, setVfx] = usePersistentState<VideoFx>("vfx", DEFAULT_VFX);
   const [afx, setAfx] = usePersistentState<AudioFx>("afx", DEFAULT_AFX);
   const [sub, setSub] = usePersistentState<SubStyle>("sub", DEFAULT_SUB);
@@ -121,6 +126,7 @@ export default function App() {
   const [buffering, setBuffering] = useState(false);
   const [error, setError] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [showRemainingTime, setShowRemainingTime] = useState(false);
   const [dims, setDims] = useState({ w: 0, h: 0 });
   const [speed, setSpeed] = useState(1);
   const [ab, setAb] = useState<{ a: number | null; b: number | null }>({ a: null, b: null });
@@ -608,6 +614,11 @@ export default function App() {
     },
     togglePanel: () => setPanelOpen((p) => !p),
     toggleStatus: () => setShowStatus((p) => !p),
+    toggleStartMaximized: () => {
+      const next = !startMaximized;
+      setStartMaximized(next);
+      showOsd(t(next ? "osd_start_maximized" : "osd_start_normal"));
+    },
     togglePip: async () => {
       const mo = (window as any).moPlayer;
       const v = vref.current;
@@ -682,6 +693,7 @@ export default function App() {
     hasSub: cues.length > 0,
     panelOpen,
     showStatus,
+    startMaximized,
     accent,
     lang,
     eqPreset: afx.preset,
@@ -765,6 +777,14 @@ export default function App() {
       cancelled = true;
     };
   }, [current?.id, current?.path, current?.url]);
+
+  // Keep the renderer preference and the Electron startup preference aligned.
+  useEffect(() => {
+    if (!isDesktop) return;
+    const mo = (window as any).moPlayer;
+    if (typeof mo?.setStartMaximized !== "function") return;
+    mo.setStartMaximized(startMaximized).catch(() => {});
+  }, [isDesktop, startMaximized]);
 
   // audio graph
   useEffect(() => {
@@ -1217,6 +1237,8 @@ export default function App() {
       muted={muted}
       volume={volume}
       speed={speed}
+      showRemainingTime={showRemainingTime}
+      toggleTimeMode={() => setShowRemainingTime((value) => !value)}
       hasSub={cues.length > 0}
       subsEnabled={sub.enabled}
       panelOpen={panelOpen}
@@ -1279,6 +1301,7 @@ export default function App() {
             lang={lang}
             hasMedia={!!current}
             panelOpen={panelOpen}
+            palestineTheme={accent === "palestine"}
             actions={A}
             onMenu={openMainMenu}
           />
@@ -1339,6 +1362,7 @@ export default function App() {
                 onDemo={() => playUrl(DEMO_URL, "Big Buck Bunny (Blender Foundation).mp4")}
                 canInstall={!isDesktop && !!installEvt}
                 onInstall={A.install}
+                palestineTheme={accent === "palestine"}
               />
             )}
 
@@ -1346,7 +1370,7 @@ export default function App() {
 
             {/* audio has no picture — show a live "now playing" visual instead of a black screen */}
             {current && current.kind === "audio" && (
-              <AudioHero name={current.name} playing={playing && !buffering} />
+              <AudioHero name={current.name} playing={playing && !buffering} palestineTheme={accent === "palestine"} />
             )}
 
             <SubtitleOverlay video={videoEl} cues={cues} style={sub} />
@@ -1472,7 +1496,18 @@ export default function App() {
         {!fullscreen && <div className="shrink-0 border-t border-white/[0.06] bg-[#12141a]">{controlBar()}</div>}
 
         {!fullscreen && showStatus && (
-          <StatusBar video={videoEl} duration={duration} status={status} info={infoText} speed={speed} volume={volume} muted={muted} />
+          <StatusBar
+            video={videoEl}
+            duration={duration}
+            status={status}
+            info={infoText}
+            speed={speed}
+            showRemainingTime={showRemainingTime}
+            toggleTimeMode={() => setShowRemainingTime((value) => !value)}
+            volume={volume}
+            muted={muted}
+            palestineTheme={accent === "palestine"}
+          />
         )}
 
         {menu && <PopupMenu x={menu.x} y={menu.y} up={menu.up} alignEnd={menu.alignEnd} items={menu.items} onClose={() => setMenu(null)} />}

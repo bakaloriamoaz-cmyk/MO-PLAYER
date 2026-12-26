@@ -9,6 +9,7 @@ interface Props {
   lang: Lang;
   hasMedia: boolean;
   panelOpen: boolean;
+  palestineTheme: boolean;
   actions: Actions;
   onMenu: (rect: DOMRect) => void;
 }
@@ -18,7 +19,7 @@ interface Props {
  * the OS draws the minimize / maximize / close buttons on the right and the
  * `env(titlebar-area-*)` variables keep our content clear of them.
  */
-export function TitleBar({ title, lang, hasMedia, panelOpen, actions, onMenu }: Props) {
+export function TitleBar({ title, lang, hasMedia, panelOpen, palestineTheme, actions, onMenu }: Props) {
   const { t } = useT();
   return (
     <header
@@ -36,8 +37,10 @@ export function TitleBar({ title, lang, hasMedia, panelOpen, actions, onMenu }: 
           title={t("menu")}
           className="app-no-drag flex h-8 items-center gap-2 rounded-md px-2 transition hover:bg-white/10 active:scale-95"
         >
-          <Logo size={20} />
-          <span className="text-[13px] font-semibold tracking-wide text-slate-100">{t("app_name")}</span>
+          <Logo size={20} palestine={palestineTheme} />
+          <span className={palestineTheme ? "brand-gradient text-[13px] font-semibold tracking-wide" : "text-[13px] font-semibold tracking-wide text-slate-100"}>
+            {t("app_name")}
+          </span>
           <ChevronDown size={14} className="text-slate-500" />
         </button>
 
